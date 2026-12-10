@@ -67,15 +67,14 @@ export function Showcase() {
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [autoplayOverride, setAutoplayOverride] = useState(null);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
   const canvas = useRef(null);
   const renderer = useRef(null);
   const thumbnails = useRef(null);
   const selection = useRef(0);
   const product = products[active];
   const [surface, pedestal] = studioColors[active];
-  const autoplay = autoplayOverride ?? !reducedMotion;
-  const playing = autoplay && inView && pageVisible;
+  const playing = !reducedMotion && !keyboardFocused && inView && pageVisible;
 
   useEffect(() => {
     const output = canvas.current;
@@ -115,7 +114,6 @@ export function Showcase() {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     function readMotionPreference() {
       setReducedMotion(motion.matches);
-      setAutoplayOverride(null);
     }
     function readPageVisibility() {
       setPageVisible(!document.hidden);
@@ -172,7 +170,11 @@ export function Showcase() {
       data-playing={playing}
       role="region"
       aria-label="DVEKA product studio"
-      style={{ '--surface': surface, '--pedestal': pedestal, '--product-interval': productInterval + 'ms' }}
+      onFocus={event => setKeyboardFocused(event.target.matches(':focus-visible'))}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false);
+      }}
+      style={{ '--surface': surface, '--pedestal': pedestal }}
     >
       <div className="studio-stage">
         <div className="studio-atmosphere" aria-hidden="true" />
@@ -203,14 +205,6 @@ export function Showcase() {
             <strong>{product.name}</strong>
             <p className="studio-product-size">{product.size}</p>
             <p className="studio-product-description">{product.description}</p>
-          </div>
-        </div>
-        <div className="studio-autoplay">
-          <button type="button" onClick={() => setAutoplayOverride(!autoplay)}>
-            {autoplay ? 'Pause autoplay' : 'Play showcase'}
-          </button>
-          <div className="studio-progress" aria-hidden="true">
-            {playing && <span key={product.id} />}
           </div>
         </div>
         <a className="button button-dark studio-enquiry" href={enquiryLink(product)}>Enquire about this product</a>
@@ -251,12 +245,28 @@ export function CategoryStrip() {
       <div className="wrap category-strip-shell" data-reveal>
         <p className="category-strip-label">Browse categories</p>
         <div className="category-strip-inner">
-          {categories.slice(1).map(item => (
-            <a key={item} href="#products" aria-label={item} aria-current={item === category ? 'true' : undefined} onClick={() => setCategory(item)}>
-              <span className="category-name">{item}</span>
-              {item === 'Bathroom & hands' && <span className="category-short-name" aria-hidden="true">Bath</span>}
-            </a>
-          ))}
+          <div className="category-track">
+            {[false, true].map(copy => (
+              <div
+                className={copy ? 'category-set category-set-copy' : 'category-set'}
+                key={String(copy)}
+                aria-hidden={copy ? 'true' : undefined}
+              >
+                {categories.slice(1).map(item => (
+                  <a
+                    key={item}
+                    href="#products"
+                    tabIndex={copy ? -1 : undefined}
+                    aria-current={!copy && item === category ? 'true' : undefined}
+                    data-selected={item === category ? 'true' : undefined}
+                    onClick={() => setCategory(item)}
+                  >
+                    {item}
+                  </a>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </nav>
