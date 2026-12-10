@@ -17,8 +17,8 @@ export default function Home() {
           <a href="#top" aria-label="DVEKA home"><Wordmark /></a>
           <nav aria-label="Main navigation">
             <a href="#products">Products</a>
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
+            <a className="nav-about" href="#about">About</a>
+            <a className="nav-contact" href="#contact">Enquire</a>
           </nav>
           <a className="button button-outline header-action" href="#contact">Trade enquiries</a>
         </div>
@@ -28,32 +28,28 @@ export default function Home() {
           <div className="wrap hero-inner">
             <div className="hero-copy">
               <p className="eyebrow"><span /> DVEKA HOME CARE</p>
-              <h1 id="hero-title">Fresh feels<br /><em>different.</em></h1>
-              <p className="hero-description">Find your everyday cleaning essentials, from the first dish to the last load of laundry.</p>
-              <div className="hero-actions">
-                <a className="button button-dark" href="#products">Explore the collection</a>
-                <a className="hero-contact" href="#contact">Trade enquiries</a>
-              </div>
+              <h1 id="hero-title">Clean feels<br /><em>good.</em></h1>
+              <p className="hero-description">Everyday cleaning essentials for dishes, floors, bathrooms and more.</p>
+              <a className="button button-yellow" href="#products">See all 7 products</a>
             </div>
             <Showcase />
           </div>
         </section>
         <section className="wrap catalog" id="products" aria-labelledby="products-title">
           <div className="section-heading" data-reveal>
-            <p className="eyebrow"><span /> THE PRODUCT RANGE</p>
-            <h2 id="products-title">Care for every room.</h2>
-            <p>Browse seven products for kitchens, bathrooms, surfaces and laundry.</p>
+            <h2 id="products-title">Find your clean.</h2>
+            <p>Browse the DVEKA range by category.</p>
           </div>
           <Collection />
         </section>
         <section className="about" id="about" aria-labelledby="about-title">
           <div className="wrap about-inner" data-reveal>
             <figure className="about-image">
-              <Image src="/assets/dveka-range.jpg" alt="The full DVEKA product range" width={1536} height={1024} sizes="(max-width: 760px) 100vw, 50vw" />
+              <Image src="/assets/dveka-logo.jpg" alt="DVEKA" width={1600} height={791} sizes="(max-width: 760px) 80vw, 42vw" />
             </figure>
             <div className="about-copy">
               <p className="eyebrow"><span /> ABOUT DVEKA</p>
-              <h2 id="about-title">A whole-home routine.</h2>
+              <h2 id="about-title">By Dubey Enterprises.</h2>
               <p>DVEKA is the home cleaning range from Dubey Enterprises in Ghaziabad, Uttar Pradesh. The collection covers daily care for dishes, hands, bathrooms, glass, floors and laundry.</p>
               <a className="button button-dark" href="#contact">Talk to Dubey Enterprises</a>
             </div>

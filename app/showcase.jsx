@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { categories, products } from './products';
 
 const featured = ['dish', 'hand', 'glass'].map(id => products.find(product => product.id === id));
-const featureColors = ['#6ecbff', '#ff8fcb', '#83f1ff'];
+const featureColors = ['#7be0ff', '#f7a4dc', '#77ddff'];
 const artworkWidth = 1536;
 const artworkHeight = 1024;
 
@@ -52,37 +52,42 @@ function resetPointer({ currentTarget }) {
 
 export function Showcase() {
   const [active, setActive] = useState(0);
-  const swipeOrigin = useRef(null);
+  const gestureOrigin = useRef(null);
   const product = featured[active];
 
   function changeFeatured(offset) {
     setActive(index => (index + offset + featured.length) % featured.length);
   }
 
-  function startSwipe(event) {
-    const touch = event.touches[0];
-    swipeOrigin.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+  function startGesture(event) {
+    if (!event.isPrimary || event.button !== 0) return;
+    gestureOrigin.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function finishSwipe(event) {
-    if (swipeOrigin.current == null) return;
-    const touch = event.changedTouches[0];
-    const horizontal = touch.clientX - swipeOrigin.current.x;
-    const vertical = touch.clientY - swipeOrigin.current.y;
-    swipeOrigin.current = null;
+  function finishGesture(event) {
+    const origin = gestureOrigin.current;
+    gestureOrigin.current = null;
+    if (!event.isPrimary || !origin) return;
+    const horizontal = event.clientX - origin.x;
+    const vertical = event.clientY - origin.y;
     if (Math.abs(horizontal) > Math.max(44, Math.abs(vertical))) {
       changeFeatured(horizontal < 0 ? 1 : -1);
     }
+  }
+
+  function cancelGesture(event) {
+    gestureOrigin.current = null;
+    resetPointer(event);
   }
 
   return (
     <div className="showcase" style={{ '--accent': featureColors[active] }} role="region" aria-label="Featured products">
       <div
         className="stage" aria-hidden="true"
-        onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}
-        onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { swipeOrigin.current = null; }}
+        onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={cancelGesture}
+        onPointerDown={startGesture} onPointerUp={finishGesture} onLostPointerCapture={cancelGesture}
       >
-        <div className="stage-backdrop" />
         <div className="stage-space">
           <div className="stage-halo" />
           <div className="waterline" />
