@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { artworkHeight, artworkWidth, categories, getPackBounds, products } from './products';
 
 const studioColors = [
@@ -35,7 +35,7 @@ function Pack({ product }) {
 
 export function CampaignPacks() {
   return (
-    <figure className="campaign-packs" role="img" aria-label="DVEKA Glass Cleaner, Dish Wash Liquid Gel, and Hand Wash on a sunlit kitchen counter">
+    <figure className="campaign-packs" role="img" aria-label="DVEKA Glass Cleaner, Dish Wash Liquid Gel, and Hand Wash">
       {['glass', 'dish', 'hand'].map(id => (
         <div className={'campaign-pack campaign-pack-' + id} key={id}>
           <Pack product={products.find(product => product.id === id)} />
@@ -212,8 +212,31 @@ function enquiryLink(product) {
   return 'mailto:dubeydhirendra99@gmail.com?subject=' + subject + '&body=' + message;
 }
 
-export function Collection() {
+const CatalogueContext = createContext(null);
+
+export function CatalogueProvider({ children }) {
   const [category, setCategory] = useState(categories[0]);
+  return <CatalogueContext.Provider value={{ category, setCategory }}>{children}</CatalogueContext.Provider>;
+}
+
+export function CategoryStrip() {
+  const { category, setCategory } = useContext(CatalogueContext);
+
+  return (
+    <nav className="category-strip" aria-label="Browse by cleaning category">
+      <div className="wrap category-strip-inner">
+        {categories.slice(1).map(item => (
+          <a key={item} href="#products" aria-current={item === category ? 'true' : undefined} onClick={() => setCategory(item)}>
+            {item}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+export function Collection() {
+  const { category, setCategory } = useContext(CatalogueContext);
   const [selected, setSelected] = useState(null);
   const dialog = useRef(null);
   const trigger = useRef(null);
@@ -247,10 +270,10 @@ export function Collection() {
         </div>
         <p className="result-count" role="status">{visible.length} {visible.length === 1 ? 'product' : 'products'}</p>
       </div>
-      <div className="product-grid" data-reveal>
+      <div className={'product-grid' + (category === categories[0] ? ' product-grid-all' : '')} data-reveal>
         {visible.map(product => (
           <button
-            className={category === categories[0] && product.id === 'dish' ? 'product-card product-feature' : 'product-card'}
+            className="product-card"
             type="button" key={product.id} aria-haspopup="dialog"
             onClick={event => { trigger.current = event.currentTarget; setSelected(product); }}
             onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}
@@ -299,7 +322,6 @@ export function Collection() {
 
 export function SiteMotion() {
   useEffect(() => {
-    const hero = document.querySelector('.hero');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const revealed = new WeakSet();
     let stopMotion = () => {};
@@ -327,27 +349,9 @@ export function SiteMotion() {
         if (!revealed.has(element)) observer.observe(element);
       });
 
-      let frame = 0;
-      function readScroll() {
-        frame = 0;
-        const { top, height } = hero.getBoundingClientRect();
-        const progress = Math.max(0, Math.min(1, -top / height));
-        hero.style.setProperty('--campaign-scroll', (progress * 28).toFixed(2) + 'px');
-      }
-      function scheduleScroll() {
-        if (!frame) frame = requestAnimationFrame(readScroll);
-      }
-      window.addEventListener('scroll', scheduleScroll, { passive: true });
-      window.addEventListener('resize', scheduleScroll);
-      scheduleScroll();
-
       stopMotion = () => {
         observer.disconnect();
         animations.forEach(animation => animation.cancel());
-        window.removeEventListener('scroll', scheduleScroll);
-        window.removeEventListener('resize', scheduleScroll);
-        cancelAnimationFrame(frame);
-        hero.style.removeProperty('--campaign-scroll');
       };
     }
 
