@@ -4,13 +4,13 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { artworkHeight, artworkWidth, categories, getPackBounds, products } from './products';
 
 const studioColors = [
-  ['#657494', '#334c84', '#eee8d4'], ['#3c7599', '#275579', '#dce9ef'],
-  ['#778056', '#485a3a', '#eeedd8'], ['#536da4', '#334d83', '#e0e5f5'],
-  ['#8a5875', '#64496e', '#f1e1e9'], ['#447685', '#284f68', '#dae8e9'],
-  ['#517e65', '#31583f', '#e3ecdf'],
+  ['#edda76', '#a88b3e', '#f7edbf'], ['#a8d9e8', '#608298', '#e1f1f5'],
+  ['#dadc8a', '#85874d', '#f3f2d4'], ['#bccbec', '#687ca9', '#e7edf9'],
+  ['#efb6d5', '#9c5579', '#f8e3ef'], ['#a9d6e2', '#5c7b8c', '#e4f2f4'],
+  ['#b8dca6', '#6e8c5c', '#e6f2df'],
 ];
 
-const defaultOrientation = { pitch: .02, yaw: .17 };
+const defaultOrientation = { pitch: .02, yaw: .08 };
 
 function percent(value) {
   return (value * 100).toFixed(4) + '%';
@@ -130,7 +130,7 @@ export function Showcase() {
   function turn(pitch, yaw) {
     orientation.current = {
       pitch: Math.min(.24, Math.max(-.24, pitch)),
-      yaw: Math.min(.88, Math.max(-.88, yaw)),
+      yaw: Math.min(.74, Math.max(-.74, yaw)),
     };
     renderer.current?.orient(orientation.current.pitch, orientation.current.yaw);
     if (!renderer.current) setPaperTurn(orientation.current.yaw * 32);
@@ -177,30 +177,40 @@ export function Showcase() {
           </div>
           <canvas className="studio-canvas" ref={canvas} />
         </div>
-        <div className="studio-turn" role="group" aria-label="Rotate the featured product">
-          <button type="button" onClick={() => turn(.02, orientation.current.yaw - .36)}>Turn left</button>
-          <button type="button" onClick={() => turn(.02, orientation.current.yaw + .36)}>Turn right</button>
-        </div>
       </div>
       <div className="studio-controls">
-        <div className="studio-selection">
-          <div className="featured-name" aria-live="polite">
-            <strong>{product.name}</strong>
-            <span>{product.size} <i aria-hidden="true">·</i> {active + 1} of {products.length}</span>
-          </div>
+        <div className="studio-pagination">
+          <span className="studio-count">{active + 1} of {products.length}</span>
           <div className="studio-step" role="group" aria-label="Browse featured products">
-            <button type="button" aria-label="Previous featured product" onClick={() => choose(active - 1)}>Prev</button>
+            <button type="button" aria-label="Previous featured product" onClick={() => choose(active - 1)}>Previous</button>
             <button type="button" aria-label="Next featured product" onClick={() => choose(active + 1)}>Next</button>
           </div>
         </div>
+        <div className="featured-name" aria-live="polite">
+          <div className="studio-product-detail" key={product.id}>
+            <p className="studio-product-category">{product.category}</p>
+            <strong>{product.name}</strong>
+            <p className="studio-product-size">{product.size}</p>
+            <p className="studio-product-description">{product.description}</p>
+          </div>
+        </div>
+        <div className="studio-turn" role="group" aria-label="Rotate the featured product">
+          <button type="button" onClick={() => turn(.02, orientation.current.yaw - .32)}>Turn left</button>
+          <button type="button" onClick={() => turn(.02, orientation.current.yaw + .32)}>Turn right</button>
+          <button type="button" onClick={() => turn(defaultOrientation.pitch, defaultOrientation.yaw)}>Reset view</button>
+        </div>
+        <a className="button button-dark studio-enquiry" href={enquiryLink(product)}>Enquire about this product</a>
+      </div>
+      <div className="studio-tray">
+        <p>Choose a product</p>
         <div className="pack-picker" ref={thumbnails} role="group" aria-label="Choose a featured product">
           {products.map((item, index) => (
             <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => choose(index)} style={{ '--swatch': studioColors[index][2] }}>
               <Pack product={item} />
+              <span>{item.name}</span>
             </button>
           ))}
         </div>
-        <a className="studio-enquiry" href={enquiryLink(product)}>Enquire about this product</a>
       </div>
     </div>
   );

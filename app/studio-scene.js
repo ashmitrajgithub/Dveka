@@ -16,6 +16,14 @@ const packageColors = {
   detergent: '#43a124',
 };
 
+function thicknessAt(product, y) {
+  const height = Math.min(1, Math.max(0, y / 3.22 + .5));
+  if (product.id === 'detergent') return .44 + .56 * Math.sin(Math.PI * height);
+  const shoulder = Math.min(1, Math.max(0, (height - .73) / .22));
+  const heel = .82 + .18 * Math.min(1, height / .1);
+  return heel * (1 - .48 * shoulder * shoulder);
+}
+
 function createPack(product, label) {
   const { left, top, width, height } = getPackBounds(product.outline);
   const centerX = left + width / 2;
@@ -29,13 +37,22 @@ function createPack(product, label) {
   }
   shape.closePath();
 
-  const depth = Math.min(.53, width * scale * .39);
+  const depth = product.id === 'detergent' ? .28 : Math.min(.59, width * scale * .44);
   const group = new Group();
+  const bodyGeometry = new ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true, bevelThickness: .05, bevelSize: .036, bevelSegments: 5, curveSegments: 1,
+  });
+  bodyGeometry.translate(0, 0, -depth / 2);
+  const bodyPositions = bodyGeometry.getAttribute('position');
+  for (let vertex = 0; vertex < bodyPositions.count; vertex++) {
+    const y = bodyPositions.getY(vertex);
+    bodyPositions.setZ(vertex, bodyPositions.getZ(vertex) * thicknessAt(product, y));
+  }
+  bodyGeometry.computeVertexNormals();
   const body = new Mesh(
-    new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .038, bevelSize: .032, bevelSegments: 3, curveSegments: 1 }),
-    new MeshStandardMaterial({ color: packageColors[product.id], roughness: .37, metalness: .08 }),
+    bodyGeometry,
+    new MeshStandardMaterial({ color: packageColors[product.id], roughness: .41, metalness: .025 }),
   );
-  body.position.z = -depth / 2;
   group.add(body);
 
   const front = new ShapeGeometry(shape);
@@ -45,10 +62,10 @@ function createPack(product, label) {
     const x = centerX + positions.getX(vertex) / scale;
     const y = centerY - positions.getY(vertex) / scale;
     uv.setXY(vertex, x / artworkWidth, 1 - y / artworkHeight);
+    positions.setZ(vertex, (depth / 2 + .052) * thicknessAt(product, positions.getY(vertex)));
   }
 
   const face = new Mesh(front, new MeshBasicMaterial({ map: label, toneMapped: false }));
-  face.position.z = depth / 2 + .041;
   group.add(face);
   return group;
 }
@@ -65,16 +82,16 @@ export async function createStudio(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, .1, 40);
-  camera.position.set(0, .72, 8.9);
-  camera.lookAt(0, -.18, 0);
+  camera.position.set(0, .62, 8.4);
+  camera.lookAt(0, -.34, 0);
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
 
-  const mainLight = new DirectionalLight('#ffffff', 3.1);
+  const mainLight = new DirectionalLight('#fff9e8', 2.6);
   mainLight.position.set(-3, 4, 5);
-  const rim = new DirectionalLight('#b6d5ff', 2.1);
+  const rim = new DirectionalLight('#f0f4ff', 1.65);
   rim.position.set(4, 3, -2);
-  scene.add(mainLight, rim, new AmbientLight('#dce7ff', .72));
+  scene.add(mainLight, rim, new AmbientLight('#fffaf0', .94));
 
   let label;
   try {
@@ -91,7 +108,7 @@ export async function createStudio(canvas) {
       [[0, -.11], [1.68, -.11], [1.73, -.083], [1.75, -.04], [1.75, .036], [1.73, .078], [1.69, .11], [1.64, .12], [0, .12]]
         .map(([radius, height]) => new Vector2(radius, height)), 96,
     ),
-    new MeshStandardMaterial({ color: '#294ec9', roughness: .29, metalness: .14 }),
+    new MeshStandardMaterial({ color: '#a8893c', roughness: .39, metalness: .08 }),
   );
   pedestal.position.y = -1.84;
   scene.add(pedestal);
@@ -100,14 +117,14 @@ export async function createStudio(canvas) {
       [[0, -.038], [1.68, -.038], [1.73, -.028], [1.75, 0], [1.74, .024], [1.7, .042], [0, .042]]
         .map(([radius, height]) => new Vector2(radius, height)), 96,
     ),
-    new MeshStandardMaterial({ color: '#112970', roughness: .52 }),
+    new MeshStandardMaterial({ color: '#534327', roughness: .59 }),
   );
   footing.position.y = -1.99;
   scene.add(footing);
 
   const halo = new Mesh(
-    new TorusGeometry(2.18, .017, 8, 128),
-    new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .64 }),
+    new TorusGeometry(2.2, .012, 8, 96),
+    new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .39 }),
   );
   halo.position.set(0, -.03, -1.15);
   halo.rotation.set(.18, -.28, -.45);
@@ -116,7 +133,7 @@ export async function createStudio(canvas) {
 
   const shadow = new Mesh(
     new CircleGeometry(.86, 48),
-    new MeshBasicMaterial({ color: '#071e84', transparent: true, opacity: .23, depthWrite: false }),
+    new MeshBasicMaterial({ color: '#29231a', transparent: true, opacity: .23, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.set(.11, -1.721, -.04);
@@ -125,21 +142,36 @@ export async function createStudio(canvas) {
 
   let pack;
   let frame = 0;
+  let lastDraw = 0;
   let pitch = .02;
-  let yaw = .17;
+  let yaw = .08;
   let currentPitch = pitch;
   let currentYaw = yaw;
+  const restingHeight = -.02;
+  let currentHeight = restingHeight;
+  const targetColor = pedestal.material.color.clone();
+  const trimColor = footing.material.color.clone();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function draw() {
+  function draw(time) {
     frame = 0;
     if (!pack) return;
-    const factor = reducedMotion.matches ? 1 : .28;
+    const interval = lastDraw ? Math.min(34, time - lastDraw) : 16;
+    lastDraw = time;
+    const factor = reducedMotion.matches ? 1 : 1 - Math.exp(-interval / 83);
     currentPitch += (pitch - currentPitch) * factor;
     currentYaw += (yaw - currentYaw) * factor;
-    pack.rotation.set(currentPitch, currentYaw, -.075);
+    currentHeight += (restingHeight - currentHeight) * factor;
+    pack.position.y = currentHeight;
+    pack.rotation.set(currentPitch, currentYaw, -.055);
+    pedestal.material.color.lerp(targetColor, factor);
+    footing.material.color.lerp(trimColor, factor);
     renderer.render(scene, camera);
-    if (Math.abs(pitch - currentPitch) + Math.abs(yaw - currentYaw) > .002) requestDraw();
+    const color = pedestal.material.color;
+    const colorDiff = Math.abs(color.r - targetColor.r) + Math.abs(color.g - targetColor.g) + Math.abs(color.b - targetColor.b);
+    const packDiff = Math.abs(pitch - currentPitch) + Math.abs(yaw - currentYaw) + Math.abs(restingHeight - currentHeight);
+    if (colorDiff + packDiff > .003) requestDraw();
+    else lastDraw = 0;
   }
 
   function requestDraw() {
@@ -151,7 +183,7 @@ export async function createStudio(canvas) {
     const height = canvas.clientHeight;
     if (!width || !height) return;
     camera.aspect = width / height;
-    camera.position.z = camera.aspect < .97 ? 9.55 : 8.9;
+    camera.position.z = camera.aspect < .85 ? 9.2 : 8.4;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     requestDraw();
@@ -163,13 +195,14 @@ export async function createStudio(canvas) {
       if (pack) {
         scene.remove(pack);
         disposeGroup(pack);
-        if (!reducedMotion.matches) currentYaw = yaw - .32;
       }
+      currentHeight = reducedMotion.matches ? restingHeight : .18;
+      if (!reducedMotion.matches) currentYaw = yaw - .25;
       pack = createPack(product, label);
-      pack.position.y = -.02;
+      pack.position.y = currentHeight;
       scene.add(pack);
-      pedestal.material.color.set(color);
-      footing.material.color.copy(new Color(color).multiplyScalar(.55));
+      targetColor.set(color);
+      trimColor.copy(new Color(color).multiplyScalar(.52));
       requestDraw();
     },
     orient(nextPitch, nextYaw) {

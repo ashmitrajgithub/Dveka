@@ -38,8 +38,8 @@ export default function Home() {
           <div className="wrap campaign-studio-inner">
             <div className="campaign-studio-heading" data-reveal>
               <p className="eyebrow">3D SHOWROOM</p>
-              <h2 id="studio-title">Take a closer look.</h2>
-              <p>Choose one of the seven products, then drag or use the turn buttons to explore the pack.</p>
+              <h2 id="studio-title">Get to know the range.</h2>
+              <p>Pick a pack to explore it in 3D, check the size, or enquire directly.</p>
             </div>
             <Showcase />
           </div>
