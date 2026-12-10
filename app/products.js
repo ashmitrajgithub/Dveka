@@ -39,3 +39,14 @@ export const products = [
   },
 ];
 
+
+export const artworkWidth = 1536;
+export const artworkHeight = 1024;
+
+export function getPackBounds(outline) {
+  const left = Math.min(...outline.map(([x]) => x));
+  const right = Math.max(...outline.map(([x]) => x));
+  const top = Math.min(...outline.map(([, y]) => y));
+  const bottom = Math.max(...outline.map(([, y]) => y));
+  return { left, top, width: right - left, height: bottom - top };
+}

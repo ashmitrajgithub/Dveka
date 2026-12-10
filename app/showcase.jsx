@@ -1,24 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { categories, products } from './products';
+import { artworkHeight, artworkWidth, categories, getPackBounds, products } from './products';
 
-const featured = ['dish', 'hand', 'glass'].map(id => products.find(product => product.id === id));
-const featureColors = ['#7be0ff', '#f7a4dc', '#77ddff'];
-const artworkWidth = 1536;
-const artworkHeight = 1024;
+const studioColors = [
+  ['#e4f376', '#294ec9'], ['#92daf9', '#1739ab'], ['#f7e675', '#415d1f'],
+  ['#aeb9ff', '#24369d'], ['#ffc4df', '#4432a0'], ['#bae6ef', '#18306a'], ['#caf291', '#176841'],
+];
+
+const defaultOrientation = { pitch: .02, yaw: .17 };
 
 function percent(value) {
   return (value * 100).toFixed(4) + '%';
 }
 
 function getPackStyle({ outline }) {
-  const left = Math.min(...outline.map(([x]) => x));
-  const right = Math.max(...outline.map(([x]) => x));
-  const top = Math.min(...outline.map(([, y]) => y));
-  const bottom = Math.max(...outline.map(([, y]) => y));
-  const width = right - left;
-  const height = bottom - top;
+  const { left, top, width, height } = getPackBounds(outline);
   const points = outline.map(([x, y]) => percent((x - left) / width) + ' ' + percent((y - top) / height));
   return {
     aspectRatio: width + ' / ' + height,
@@ -52,63 +49,134 @@ function resetPointer({ currentTarget }) {
 
 export function Showcase() {
   const [active, setActive] = useState(0);
-  const gestureOrigin = useRef(null);
-  const product = featured[active];
+  const [renderMode, setRenderMode] = useState('photo');
+  const [paperTurn, setPaperTurn] = useState(0);
+  const canvas = useRef(null);
+  const renderer = useRef(null);
+  const thumbnails = useRef(null);
+  const drag = useRef(null);
+  const orientation = useRef(defaultOrientation);
+  const selection = useRef(0);
+  const product = products[active];
+  const [surface, pedestal] = studioColors[active];
 
-  function changeFeatured(offset) {
-    setActive(index => (index + offset + featured.length) % featured.length);
+  useEffect(() => {
+    const output = canvas.current;
+    let disposed = false;
+    function recoverPhoto(event) {
+      event.preventDefault();
+      renderer.current?.dispose();
+      renderer.current = null;
+      setRenderMode('photo');
+    }
+
+    output.addEventListener('webglcontextlost', recoverPhoto);
+    import('./studio-scene')
+      .then(({ createStudio }) => disposed ? null : createStudio(output))
+      .then(studio => {
+        if (!studio) return;
+        if (disposed) {
+          studio.dispose();
+          return;
+        }
+        const index = selection.current;
+        studio.setProduct(products[index], studioColors[index][1]);
+        studio.orient(orientation.current.pitch, orientation.current.yaw);
+        renderer.current = studio;
+        setRenderMode('3d');
+      })
+      .catch(() => { if (!disposed) setRenderMode('photo'); });
+
+    return () => {
+      disposed = true;
+      output.removeEventListener('webglcontextlost', recoverPhoto);
+      renderer.current?.dispose();
+      renderer.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    selection.current = active;
+    renderer.current?.setProduct(product, pedestal);
+    const rail = thumbnails.current;
+    const selectedButton = rail.children[active];
+    const railBounds = rail.getBoundingClientRect();
+    const buttonBounds = selectedButton.getBoundingClientRect();
+    if (buttonBounds.left < railBounds.left || buttonBounds.right > railBounds.right) {
+      rail.scrollLeft += buttonBounds.left - railBounds.left - (rail.clientWidth - selectedButton.clientWidth) / 2;
+    }
+  }, [active, product, pedestal]);
+
+  function turn(pitch, yaw) {
+    orientation.current = {
+      pitch: Math.min(.24, Math.max(-.24, pitch)),
+      yaw: Math.min(.88, Math.max(-.88, yaw)),
+    };
+    renderer.current?.orient(orientation.current.pitch, orientation.current.yaw);
+    if (!renderer.current) setPaperTurn(orientation.current.yaw * 32);
   }
 
-  function startGesture(event) {
+  function choose(index) {
+    turn(defaultOrientation.pitch, defaultOrientation.yaw);
+    setActive((index + products.length) % products.length);
+  }
+
+  function startDrag(event) {
     if (!event.isPrimary || event.button !== 0) return;
-    gestureOrigin.current = { x: event.clientX, y: event.clientY };
+    drag.current = { x: event.clientX, y: event.clientY, ...orientation.current };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function finishGesture(event) {
-    const origin = gestureOrigin.current;
-    gestureOrigin.current = null;
+  function moveDrag(event) {
+    const origin = drag.current;
     if (!event.isPrimary || !origin) return;
-    const horizontal = event.clientX - origin.x;
-    const vertical = event.clientY - origin.y;
-    if (Math.abs(horizontal) > Math.max(44, Math.abs(vertical))) {
-      changeFeatured(horizontal < 0 ? 1 : -1);
-    }
+    turn(origin.pitch + (event.clientY - origin.y) * .003, origin.yaw + (event.clientX - origin.x) * .008);
   }
 
-  function cancelGesture(event) {
-    gestureOrigin.current = null;
-    resetPointer(event);
+  function endDrag() {
+    drag.current = null;
   }
 
   return (
-    <div className="showcase" style={{ '--accent': featureColors[active] }} role="region" aria-label="Featured products">
-      <div
-        className="stage" aria-hidden="true"
-        onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={cancelGesture}
-        onPointerDown={startGesture} onPointerUp={finishGesture} onLostPointerCapture={cancelGesture}
-      >
-        <div className="stage-space">
-          <div className="stage-halo" />
-          <div className="waterline" />
-          <div className="deck-shadow" />
-          {featured.map((item, index) => {
-            const position = ['center', 'right', 'left'][(index - active + featured.length) % featured.length];
-            return <div className={'stage-pack stage-' + position} key={item.id}><Pack product={item} /></div>;
-          })}
+    <div className="showcase" data-renderer={renderMode} role="region" aria-label="DVEKA product studio" style={{ '--surface': surface, '--pedestal': pedestal }}>
+      <div className="studio-stage">
+        <p className="studio-label">{renderMode === '3d' ? '3D Product Studio' : 'Product Studio'}</p>
+        <div
+          className="studio-object" aria-hidden="true"
+          onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
+          onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+        >
+          <div className="studio-photo" style={{ '--turn': paperTurn + 'deg' }}>
+            <i className="studio-ring" />
+            <i className="studio-plinth" />
+            <Pack product={product} />
+          </div>
+          <canvas className="studio-canvas" ref={canvas} />
+        </div>
+        <div className="studio-turn" role="group" aria-label="Rotate the featured product">
+          <button type="button" onClick={() => turn(.02, orientation.current.yaw - .36)}>Turn left</button>
+          <button type="button" onClick={() => turn(.02, orientation.current.yaw + .36)}>Turn right</button>
         </div>
       </div>
-      <div className="stage-controls">
-        <div className="featured-name" aria-live="polite">
-          <strong>{product.name}</strong><span>{product.size}</span>
+      <div className="studio-controls">
+        <div className="studio-selection">
+          <div className="featured-name" aria-live="polite">
+            <strong>{product.name}</strong>
+            <span>{product.size} <i aria-hidden="true">·</i> {active + 1} of {products.length}</span>
+          </div>
+          <div className="studio-step" role="group" aria-label="Browse featured products">
+            <button type="button" aria-label="Previous featured product" onClick={() => choose(active - 1)}>Prev</button>
+            <button type="button" aria-label="Next featured product" onClick={() => choose(active + 1)}>Next</button>
+          </div>
         </div>
-        <div className="pack-picker" role="group" aria-label="Choose a featured product">
-          {featured.map((item, index) => (
-            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => setActive(index)}>
+        <div className="pack-picker" ref={thumbnails} role="group" aria-label="Choose a featured product">
+          {products.map((item, index) => (
+            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => choose(index)} style={{ '--swatch': studioColors[index][0] }}>
               <Pack product={item} />
             </button>
           ))}
         </div>
+        <a className="studio-enquiry" href={enquiryLink(product)}>Enquire about this product</a>
       </div>
     </div>
   );

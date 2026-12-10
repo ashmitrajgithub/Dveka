@@ -28,17 +28,17 @@ export default function Home() {
           <div className="wrap hero-inner">
             <div className="hero-copy">
               <p className="eyebrow"><span /> DVEKA HOME CARE</p>
-              <h1 id="hero-title">Clean feels<br /><em>good.</em></h1>
-              <p className="hero-description">Everyday cleaning essentials for dishes, floors, bathrooms and more.</p>
-              <a className="button button-yellow" href="#products">See all 7 products</a>
+              <h1 id="hero-title">Everyday<br /><em>clean.</em></h1>
+              <p className="hero-description">Explore the DVEKA home care range, from dishes and glass to floors and laundry.</p>
+              <a className="button button-dark" href="#products">Explore the full range</a>
             </div>
             <Showcase />
           </div>
         </section>
         <section className="wrap catalog" id="products" aria-labelledby="products-title">
           <div className="section-heading" data-reveal>
-            <h2 id="products-title">Find your clean.</h2>
-            <p>Browse the DVEKA range by category.</p>
+            <h2 id="products-title">Shop by category.</h2>
+            <p>Seven cleaning essentials for the rooms you use every day.</p>
           </div>
           <Collection />
         </section>
