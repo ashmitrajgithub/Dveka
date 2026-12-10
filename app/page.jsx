@@ -28,26 +28,21 @@ export default function Home() {
           <div className="wrap hero-inner">
             <div className="hero-copy">
               <p className="eyebrow"><span /> DVEKA HOME CARE</p>
-              <h1 id="hero-title">A brighter<br /><em>kind of clean.</em></h1>
-              <p className="hero-description">Everyday cleaning essentials for the kitchen, bathroom, laundry and all the spaces in between.</p>
+              <h1 id="hero-title">Fresh feels<br /><em>different.</em></h1>
+              <p className="hero-description">Find your everyday cleaning essentials, from the first dish to the last load of laundry.</p>
               <div className="hero-actions">
-                <a className="button button-yellow" href="#products">Explore the range</a>
-                <a className="button button-outline" href="#contact">Get in touch</a>
+                <a className="button button-dark" href="#products">Explore the collection</a>
+                <a className="hero-contact" href="#contact">Trade enquiries</a>
               </div>
             </div>
             <Showcase />
           </div>
         </section>
-        <div className="range-strip">
-          <div className="wrap strip-inner">
-            <span><i />Kitchen care</span><span><i />Surface care</span><span><i />Bathroom &amp; hand care</span><span><i />Laundry care</span>
-          </div>
-        </div>
         <section className="wrap catalog" id="products" aria-labelledby="products-title">
           <div className="section-heading" data-reveal>
             <p className="eyebrow"><span /> THE PRODUCT RANGE</p>
-            <h2 id="products-title">Meet the collection.</h2>
-            <p>Find the right product for your daily routine and enquire about pack sizes and availability.</p>
+            <h2 id="products-title">Care for every room.</h2>
+            <p>Browse seven products for kitchens, bathrooms, surfaces and laundry.</p>
           </div>
           <Collection />
         </section>
@@ -58,7 +53,7 @@ export default function Home() {
             </figure>
             <div className="about-copy">
               <p className="eyebrow"><span /> ABOUT DVEKA</p>
-              <h2 id="about-title">Made for everyday routines.</h2>
+              <h2 id="about-title">A whole-home routine.</h2>
               <p>DVEKA is the home cleaning range from Dubey Enterprises in Ghaziabad, Uttar Pradesh. The collection covers daily care for dishes, hands, bathrooms, glass, floors and laundry.</p>
               <a className="button button-dark" href="#contact">Talk to Dubey Enterprises</a>
             </div>

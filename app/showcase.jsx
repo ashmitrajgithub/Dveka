@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { categories, products } from './products';
 
 const featured = ['dish', 'hand', 'glass'].map(id => products.find(product => product.id === id));
-const featureColors = ['#71d9ff', '#ff8fcb', '#78ddff'];
+const featureColors = ['#6ecbff', '#ff8fcb', '#83f1ff'];
 const artworkWidth = 1536;
 const artworkHeight = 1024;
 
@@ -52,22 +52,41 @@ function resetPointer({ currentTarget }) {
 
 export function Showcase() {
   const [active, setActive] = useState(0);
+  const swipeOrigin = useRef(null);
   const product = featured[active];
+
+  function changeFeatured(offset) {
+    setActive(index => (index + offset + featured.length) % featured.length);
+  }
+
+  function startSwipe(event) {
+    const touch = event.touches[0];
+    swipeOrigin.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  function finishSwipe(event) {
+    if (swipeOrigin.current == null) return;
+    const touch = event.changedTouches[0];
+    const horizontal = touch.clientX - swipeOrigin.current.x;
+    const vertical = touch.clientY - swipeOrigin.current.y;
+    swipeOrigin.current = null;
+    if (Math.abs(horizontal) > Math.max(44, Math.abs(vertical))) {
+      changeFeatured(horizontal < 0 ? 1 : -1);
+    }
+  }
 
   return (
     <div className="showcase" style={{ '--accent': featureColors[active] }} role="region" aria-label="Featured products">
-      <div className="stage" aria-hidden="true" onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}>
+      <div
+        className="stage" aria-hidden="true"
+        onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}
+        onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { swipeOrigin.current = null; }}
+      >
+        <div className="stage-backdrop" />
         <div className="stage-space">
           <div className="stage-halo" />
-          <div className="orbit orbit-near" />
-          <div className="orbit orbit-far" />
-          <div className="orbit orbit-cross" />
-          <span className="glint glint-top">✦</span>
-          <span className="glint glint-side">✧</span>
-          <span className="glint glint-base">✦</span>
+          <div className="waterline" />
           <div className="deck-shadow" />
-          <div className="deck-edge" />
-          <div className="deck-top" />
           {featured.map((item, index) => {
             const position = ['center', 'right', 'left'][(index - active + featured.length) % featured.length];
             return <div className={'stage-pack stage-' + position} key={item.id}><Pack product={item} /></div>;
@@ -75,10 +94,12 @@ export function Showcase() {
         </div>
       </div>
       <div className="stage-controls">
-        <p className="featured-name" aria-live="polite"><strong>{product.name}</strong><span>{product.size}</span></p>
+        <div className="featured-name" aria-live="polite">
+          <strong>{product.name}</strong><span>{product.size}</span>
+        </div>
         <div className="pack-picker" role="group" aria-label="Choose a featured product">
           {featured.map((item, index) => (
-            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => setActive(index)} style={{ '--swatch': featureColors[index] }}>
+            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => setActive(index)}>
               <Pack product={item} />
             </button>
           ))}
@@ -101,6 +122,7 @@ export function Collection() {
   const trigger = useRef(null);
   const close = useRef(null);
   const visible = category === categories[0] ? products : products.filter(product => product.category === category);
+  const selectedIndex = visible.indexOf(selected);
 
   useEffect(() => {
     if (selected && !dialog.current.open) {
@@ -108,6 +130,10 @@ export function Collection() {
       close.current.focus();
     }
   }, [selected]);
+
+  function stepProduct(offset) {
+    setSelected(visible[(selectedIndex + offset + visible.length) % visible.length]);
+  }
 
   function dismissProduct() {
     setSelected(null);
@@ -150,10 +176,16 @@ export function Collection() {
             <div className="dialog-visual"><Pack product={selected} /></div>
             <div className="dialog-copy">
               <p className="eyebrow"><span /> {selected.category}</p>
-              <h2 id="dialog-title">{selected.name}</h2>
+              <h2 id="dialog-title" aria-live="polite">{selected.name}</h2>
               <p>{selected.description}</p>
               <p className="dialog-size">Pack size {selected.size}</p>
               <a className="button button-dark" href={enquiryLink(selected)}>Enquire by email</a>
+              {visible.length > 1 && (
+                <div className="dialog-navigation" role="group" aria-label="Browse products">
+                  <button type="button" onClick={() => stepProduct(-1)}>Previous</button>
+                  <button type="button" onClick={() => stepProduct(1)}>Next product</button>
+                </div>
+              )}
             </div>
           </div>
         )}
