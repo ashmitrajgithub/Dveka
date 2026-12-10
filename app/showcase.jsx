@@ -250,7 +250,8 @@ export function Collection() {
       <div className="product-grid" data-reveal>
         {visible.map(product => (
           <button
-            className="product-card" type="button" key={product.id} aria-haspopup="dialog"
+            className={category === categories[0] && product.id === 'dish' ? 'product-card product-feature' : 'product-card'}
+            type="button" key={product.id} aria-haspopup="dialog"
             onClick={event => { trigger.current = event.currentTarget; setSelected(product); }}
             onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}
             style={{ '--tint': product.tint }}
@@ -266,7 +267,12 @@ export function Collection() {
           </button>
         ))}
       </div>
-      <dialog ref={dialog} onClose={dismissProduct} aria-labelledby="dialog-title">
+      <dialog
+        ref={dialog}
+        onClose={dismissProduct}
+        onClick={event => { if (event.target === event.currentTarget) dialog.current.close(); }}
+        aria-labelledby="dialog-title"
+      >
         {selected && (
           <div className="dialog-inner" style={{ '--tint': selected.tint }}>
             <form method="dialog"><button ref={close} className="close" aria-label="Close product details">×</button></form>

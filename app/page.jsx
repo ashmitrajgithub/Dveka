@@ -1,28 +1,15 @@
 import Image from 'next/image';
+import { SiteHeader } from './site-header';
 import { CampaignPacks, Collection, Showcase, SiteMotion } from './showcase';
 
 const email = 'dubeydhirendra99@gmail.com';
 const phone = '+918527323909';
 
-function Wordmark() {
-  return <span className="wordmark"><i aria-hidden="true" />DVEKA</span>;
-}
-
 export default function Home() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <header className="site-header">
-        <div className="wrap header-inner">
-          <a href="#top" aria-label="DVEKA home"><Wordmark /></a>
-          <nav aria-label="Main navigation">
-            <a href="#products">Products</a>
-            <a className="nav-about" href="#studio">3D showroom</a>
-            <a className="nav-contact" href="#contact">Enquire</a>
-          </nav>
-          <a className="button button-outline header-action" href="#contact">Trade enquiries</a>
-        </div>
-      </header>
+      <SiteHeader />
       <main id="main">
         <section className="hero" id="top" aria-labelledby="hero-title">
           <div className="campaign-setting" aria-hidden="true" />
@@ -38,13 +25,17 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <section className="wrap catalog" id="products" aria-labelledby="products-title">
-          <div className="section-heading" data-reveal>
-            <p className="eyebrow"><span /> THE DVEKA RANGE</p>
-            <h2 id="products-title">Care for every room.</h2>
-            <p>Browse the range by category for your daily cleaning routine.</p>
+        <section className="catalog" id="products" aria-labelledby="products-title">
+          <div className="wrap">
+            <div className="section-heading catalog-heading" data-reveal>
+              <div>
+                <p className="eyebrow"><span /> THE DVEKA RANGE</p>
+                <h2 id="products-title">Care for every room.</h2>
+              </div>
+              <p>Find the right DVEKA product for your kitchen, bathroom, surfaces or laundry.</p>
+            </div>
+            <Collection />
           </div>
-          <Collection />
         </section>
         <section className="campaign-studio" id="studio" aria-labelledby="studio-title">
           <div className="wrap campaign-studio-inner">
@@ -58,15 +49,15 @@ export default function Home() {
         </section>
         <section className="about" id="about" aria-labelledby="about-title">
           <div className="wrap about-inner">
+            <div className="about-copy" data-reveal>
+              <p className="eyebrow"><span /> ABOUT DVEKA</p>
+              <h2 id="about-title">Home care by Dubey Enterprises.</h2>
+              <p>Based in Ghaziabad, Uttar Pradesh, Dubey Enterprises brings seven everyday cleaning products together under DVEKA.</p>
+              <a className="button button-dark" href="#contact">Contact Dubey Enterprises</a>
+            </div>
             <figure className="about-image" data-reveal>
               <Image src="/assets/dveka-logo.jpg" alt="DVEKA" width={1600} height={791} sizes="(max-width: 760px) 80vw, 42vw" />
             </figure>
-            <div className="about-copy" data-reveal>
-              <p className="eyebrow"><span /> ABOUT DVEKA</p>
-              <h2 id="about-title">By Dubey Enterprises.</h2>
-              <p>DVEKA is the home cleaning range from Dubey Enterprises in Ghaziabad, Uttar Pradesh. The collection covers daily care for dishes, hands, bathrooms, glass, floors and laundry.</p>
-              <a className="button button-dark" href="#contact">Talk to Dubey Enterprises</a>
-            </div>
           </div>
         </section>
         <section className="contact" id="contact" aria-labelledby="contact-title">
@@ -77,8 +68,8 @@ export default function Home() {
               <p>Contact Dubey Enterprises for product availability, bulk orders and trade enquiries.</p>
             </div>
             <address className="contact-links">
-              <a href={'tel:' + phone}><span>Call Dubey Enterprises</span><strong>+91 85273 23909</strong></a>
-              <a href={'mailto:' + email}><span>Email Dubey Enterprises</span><strong>{email}</strong></a>
+              <a href={'tel:' + phone}><span>Phone</span><strong>+91 85273 23909</strong></a>
+              <a href={'mailto:' + email}><span>Email</span><strong>{email}</strong></a>
             </address>
           </div>
         </section>
@@ -87,7 +78,12 @@ export default function Home() {
         <div className="wrap footer-inner">
           <a href="#top" className="footer-brand"><Image src="/assets/dveka-logo.jpg" alt="DVEKA home" width={120} height={59} /></a>
           <div><strong>Dubey Enterprises</strong><p>Ghaziabad, Uttar Pradesh, India</p></div>
-          <a href="#top" className="top-link">Back to top</a>
+          <nav className="footer-nav" aria-label="Footer navigation">
+            <a href="#products">Products</a>
+            <a href="#studio">3D showroom</a>
+            <a href="#contact">Contact</a>
+            <a href="#top">Back to top</a>
+          </nav>
         </div>
       </footer>
       <SiteMotion />
