@@ -6,7 +6,7 @@ export const metadata = {
   icons: { icon: '/assets/dveka-logo.jpg' },
 };
 
-export const viewport = { themeColor: '#f5f6ee' };
+export const viewport = { themeColor: '#f7f5ef' };
 
 export default function RootLayout({ children }) {
   return (
@@ -14,7 +14,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
       </head>
       <body>{children}</body>
     </html>

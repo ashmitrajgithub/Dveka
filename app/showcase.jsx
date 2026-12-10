@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { artworkHeight, artworkWidth, categories, getPackBounds, products } from './products';
 
 const studioColors = [
-  ['#e4f376', '#294ec9'], ['#92daf9', '#1739ab'], ['#f7e675', '#415d1f'],
-  ['#aeb9ff', '#24369d'], ['#ffc4df', '#4432a0'], ['#bae6ef', '#18306a'], ['#caf291', '#176841'],
+  ['#657494', '#334c84', '#eee8d4'], ['#3c7599', '#275579', '#dce9ef'],
+  ['#778056', '#485a3a', '#eeedd8'], ['#536da4', '#334d83', '#e0e5f5'],
+  ['#8a5875', '#64496e', '#f1e1e9'], ['#447685', '#284f68', '#dae8e9'],
+  ['#517e65', '#31583f', '#e3ecdf'],
 ];
 
 const defaultOrientation = { pitch: .02, yaw: .17 };
@@ -140,7 +142,11 @@ export function Showcase() {
   return (
     <div className="showcase" data-renderer={renderMode} role="region" aria-label="DVEKA product studio" style={{ '--surface': surface, '--pedestal': pedestal }}>
       <div className="studio-stage">
-        <p className="studio-label">{renderMode === '3d' ? '3D Product Studio' : 'Product Studio'}</p>
+        <div className="studio-atmosphere" aria-hidden="true" />
+        <div className="studio-caption">
+          <p className="studio-label">{renderMode === '3d' ? '3D Product Studio' : 'Product Studio'}</p>
+          <p className="studio-hint">Drag to rotate</p>
+        </div>
         <div
           className="studio-object" aria-hidden="true"
           onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
@@ -171,7 +177,7 @@ export function Showcase() {
         </div>
         <div className="pack-picker" ref={thumbnails} role="group" aria-label="Choose a featured product">
           {products.map((item, index) => (
-            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => choose(index)} style={{ '--swatch': studioColors[index][0] }}>
+            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => choose(index)} style={{ '--swatch': studioColors[index][2] }}>
               <Pack product={item} />
             </button>
           ))}
@@ -215,7 +221,7 @@ export function Collection() {
 
   return (
     <>
-      <div className="filter-row">
+      <div className="filter-row" data-reveal>
         <div className="filters" role="group" aria-label="Filter products">
           {categories.map(item => (
             <button key={item} type="button" aria-pressed={item === category} onClick={() => setCategory(item)}>{item}</button>
@@ -223,7 +229,7 @@ export function Collection() {
         </div>
         <p className="result-count" role="status">{visible.length} {visible.length === 1 ? 'product' : 'products'}</p>
       </div>
-      <div className="product-grid">
+      <div className="product-grid" data-reveal>
         {visible.map(product => (
           <button
             className="product-card" type="button" key={product.id} aria-haspopup="dialog"
@@ -269,19 +275,64 @@ export function Collection() {
 
 export function SiteMotion() {
   useEffect(() => {
-    if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
-    const observer = new IntersectionObserver(entries => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        target.animate(
-          [{ opacity: .55, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 550, easing: 'cubic-bezier(.2,.65,.3,1)' },
-        );
-        observer.unobserve(target);
+    const hero = document.querySelector('.hero');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const revealed = new WeakSet();
+    let stopMotion = () => {};
+
+    function syncMotion() {
+      stopMotion();
+      if (reducedMotion.matches) return;
+
+      const animations = new Set();
+      const observer = new IntersectionObserver(entries => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          revealed.add(target);
+          if (target.contains(document.activeElement)) continue;
+          const animation = target.animate([
+            { opacity: .36, transform: 'translate3d(0, 24px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ], { duration: 620, easing: 'cubic-bezier(.2,.72,.25,1)' });
+          animations.add(animation);
+          animation.addEventListener('finish', () => animations.delete(animation), { once: true });
+        }
+      }, { threshold: .08, rootMargin: '0px 0px 4% 0px' });
+      document.querySelectorAll('[data-reveal]').forEach(element => {
+        if (!revealed.has(element)) observer.observe(element);
+      });
+
+      let frame = 0;
+      function readScroll() {
+        frame = 0;
+        const { top, height } = hero.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, -top / height));
+        hero.style.setProperty('--studio-scroll', (progress * 42).toFixed(2) + 'px');
       }
-    }, { threshold: .12 });
-    document.querySelectorAll('[data-reveal]').forEach(element => observer.observe(element));
-    return () => observer.disconnect();
+      function scheduleScroll() {
+        if (!frame) frame = requestAnimationFrame(readScroll);
+      }
+      window.addEventListener('scroll', scheduleScroll, { passive: true });
+      window.addEventListener('resize', scheduleScroll);
+      scheduleScroll();
+
+      stopMotion = () => {
+        observer.disconnect();
+        animations.forEach(animation => animation.cancel());
+        window.removeEventListener('scroll', scheduleScroll);
+        window.removeEventListener('resize', scheduleScroll);
+        cancelAnimationFrame(frame);
+        hero.style.removeProperty('--studio-scroll');
+      };
+    }
+
+    syncMotion();
+    reducedMotion.addEventListener('change', syncMotion);
+    return () => {
+      stopMotion();
+      reducedMotion.removeEventListener('change', syncMotion);
+    };
   }, []);
   return null;
 }

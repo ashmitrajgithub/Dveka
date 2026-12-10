@@ -12,7 +12,7 @@ export default function Home() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <header className="site-header" id="top">
+      <header className="site-header">
         <div className="wrap header-inner">
           <a href="#top" aria-label="DVEKA home"><Wordmark /></a>
           <nav aria-label="Main navigation">
@@ -24,15 +24,17 @@ export default function Home() {
         </div>
       </header>
       <main id="main">
-        <section className="hero" aria-labelledby="hero-title">
+        <section className="hero" id="top" aria-labelledby="hero-title">
           <div className="wrap hero-inner">
             <div className="hero-copy">
               <p className="eyebrow"><span /> DVEKA HOME CARE</p>
-              <h1 id="hero-title">Everyday<br /><em>clean.</em></h1>
+              <h1 id="hero-title">Everyday <em>clean.</em></h1>
               <p className="hero-description">Explore the DVEKA home care range, from dishes and glass to floors and laundry.</p>
-              <a className="button button-dark" href="#products">Explore the full range</a>
             </div>
             <Showcase />
+            <div className="hero-actions">
+              <a className="button button-dark" href="#products">Explore the full range</a>
+            </div>
           </div>
         </section>
         <section className="wrap catalog" id="products" aria-labelledby="products-title">
@@ -43,11 +45,11 @@ export default function Home() {
           <Collection />
         </section>
         <section className="about" id="about" aria-labelledby="about-title">
-          <div className="wrap about-inner" data-reveal>
-            <figure className="about-image">
+          <div className="wrap about-inner">
+            <figure className="about-image" data-reveal>
               <Image src="/assets/dveka-logo.jpg" alt="DVEKA" width={1600} height={791} sizes="(max-width: 760px) 80vw, 42vw" />
             </figure>
-            <div className="about-copy">
+            <div className="about-copy" data-reveal>
               <p className="eyebrow"><span /> ABOUT DVEKA</p>
               <h2 id="about-title">By Dubey Enterprises.</h2>
               <p>DVEKA is the home cleaning range from Dubey Enterprises in Ghaziabad, Uttar Pradesh. The collection covers daily care for dishes, hands, bathrooms, glass, floors and laundry.</p>
