@@ -10,7 +10,7 @@ const studioColors = [
   ['#b8dca6', '#6e8c5c', '#e6f2df'],
 ];
 
-const defaultOrientation = { pitch: .02, yaw: .08 };
+const productInterval = 8000;
 
 function percent(value) {
   return (value * 100).toFixed(4) + '%';
@@ -64,15 +64,18 @@ function resetPointer({ currentTarget }) {
 export function Showcase() {
   const [active, setActive] = useState(0);
   const [renderMode, setRenderMode] = useState('photo');
-  const [paperTurn, setPaperTurn] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [autoplayOverride, setAutoplayOverride] = useState(null);
   const canvas = useRef(null);
   const renderer = useRef(null);
   const thumbnails = useRef(null);
-  const drag = useRef(null);
-  const orientation = useRef(defaultOrientation);
   const selection = useRef(0);
   const product = products[active];
   const [surface, pedestal] = studioColors[active];
+  const autoplay = autoplayOverride ?? !reducedMotion;
+  const playing = autoplay && inView && pageVisible;
 
   useEffect(() => {
     const output = canvas.current;
@@ -98,7 +101,6 @@ export function Showcase() {
           }
           const index = selection.current;
           studio.setProduct(products[index], studioColors[index][1]);
-          studio.orient(orientation.current.pitch, orientation.current.yaw);
           renderer.current = studio;
           setRenderMode('3d');
         })
@@ -106,9 +108,29 @@ export function Showcase() {
     }, { rootMargin: '256px 0px' });
     observer.observe(output);
 
+    const visibility = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting && entry.intersectionRatio >= .15);
+    }, { threshold: .15 });
+    visibility.observe(output);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function readMotionPreference() {
+      setReducedMotion(motion.matches);
+      setAutoplayOverride(null);
+    }
+    function readPageVisibility() {
+      setPageVisible(!document.hidden);
+    }
+    readMotionPreference();
+    readPageVisibility();
+    motion.addEventListener('change', readMotionPreference);
+    document.addEventListener('visibilitychange', readPageVisibility);
+
     return () => {
       disposed = true;
       observer.disconnect();
+      visibility.disconnect();
+      motion.removeEventListener('change', readMotionPreference);
+      document.removeEventListener('visibilitychange', readPageVisibility);
       output.removeEventListener('webglcontextlost', recoverPhoto);
       renderer.current?.dispose();
       renderer.current = null;
@@ -127,50 +149,39 @@ export function Showcase() {
     }
   }, [active, product, pedestal]);
 
-  function turn(pitch, yaw) {
-    orientation.current = {
-      pitch: Math.min(.24, Math.max(-.24, pitch)),
-      yaw: Math.min(.74, Math.max(-.74, yaw)),
-    };
-    renderer.current?.orient(orientation.current.pitch, orientation.current.yaw);
-    if (!renderer.current) setPaperTurn(orientation.current.yaw * 32);
-  }
+  useEffect(() => {
+    renderer.current?.setAutoRotate(playing);
+  }, [playing, renderMode]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => {
+      setActive(index => (index + 1) % products.length);
+    }, productInterval);
+    return () => window.clearTimeout(timer);
+  }, [active, playing]);
 
   function choose(index) {
-    turn(defaultOrientation.pitch, defaultOrientation.yaw);
     setActive((index + products.length) % products.length);
   }
 
-  function startDrag(event) {
-    if (!event.isPrimary || event.button !== 0) return;
-    drag.current = { x: event.clientX, y: event.clientY, ...orientation.current };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function moveDrag(event) {
-    const origin = drag.current;
-    if (!event.isPrimary || !origin) return;
-    turn(origin.pitch + (event.clientY - origin.y) * .003, origin.yaw + (event.clientX - origin.x) * .008);
-  }
-
-  function endDrag() {
-    drag.current = null;
-  }
-
   return (
-    <div className="showcase" data-renderer={renderMode} role="region" aria-label="DVEKA product studio" style={{ '--surface': surface, '--pedestal': pedestal }}>
+    <div
+      className="showcase"
+      data-renderer={renderMode}
+      data-playing={playing}
+      role="region"
+      aria-label="DVEKA product studio"
+      style={{ '--surface': surface, '--pedestal': pedestal, '--product-interval': productInterval + 'ms' }}
+    >
       <div className="studio-stage">
         <div className="studio-atmosphere" aria-hidden="true" />
         <div className="studio-caption">
           <p className="studio-label">{renderMode === '3d' ? '3D Product Studio' : 'Product Studio'}</p>
-          <p className="studio-hint">Drag to rotate</p>
+          <p className="studio-hint">{playing ? 'Auto rotation' : 'Preview'}</p>
         </div>
-        <div
-          className="studio-object" aria-hidden="true"
-          onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
-          onPointerCancel={endDrag} onLostPointerCapture={endDrag}
-        >
-          <div className="studio-photo" style={{ '--turn': paperTurn + 'deg' }}>
+        <div className="studio-object" aria-hidden="true">
+          <div className="studio-photo">
             <i className="studio-ring" />
             <i className="studio-plinth" />
             <Pack product={product} />
@@ -186,7 +197,7 @@ export function Showcase() {
             <button type="button" aria-label="Next featured product" onClick={() => choose(active + 1)}>Next</button>
           </div>
         </div>
-        <div className="featured-name" aria-live="polite">
+        <div className="featured-name" aria-live={playing ? 'off' : 'polite'}>
           <div className="studio-product-detail" key={product.id}>
             <p className="studio-product-category">{product.category}</p>
             <strong>{product.name}</strong>
@@ -194,10 +205,13 @@ export function Showcase() {
             <p className="studio-product-description">{product.description}</p>
           </div>
         </div>
-        <div className="studio-turn" role="group" aria-label="Rotate the featured product">
-          <button type="button" onClick={() => turn(.02, orientation.current.yaw - .32)}>Turn left</button>
-          <button type="button" onClick={() => turn(.02, orientation.current.yaw + .32)}>Turn right</button>
-          <button type="button" onClick={() => turn(defaultOrientation.pitch, defaultOrientation.yaw)}>Reset view</button>
+        <div className="studio-autoplay">
+          <button type="button" onClick={() => setAutoplayOverride(!autoplay)}>
+            {autoplay ? 'Pause autoplay' : 'Play showcase'}
+          </button>
+          <div className="studio-progress" aria-hidden="true">
+            {playing && <span key={product.id} />}
+          </div>
         </div>
         <a className="button button-dark studio-enquiry" href={enquiryLink(product)}>Enquire about this product</a>
       </div>
@@ -234,12 +248,16 @@ export function CategoryStrip() {
 
   return (
     <nav className="category-strip" aria-label="Browse by cleaning category">
-      <div className="wrap category-strip-inner">
-        {categories.slice(1).map(item => (
-          <a key={item} href="#products" aria-current={item === category ? 'true' : undefined} onClick={() => setCategory(item)}>
-            {item}
-          </a>
-        ))}
+      <div className="wrap category-strip-shell" data-reveal>
+        <p className="category-strip-label">Browse categories</p>
+        <div className="category-strip-inner">
+          {categories.slice(1).map(item => (
+            <a key={item} href="#products" aria-label={item} aria-current={item === category ? 'true' : undefined} onClick={() => setCategory(item)}>
+              <span className="category-name">{item}</span>
+              {item === 'Bathroom & hands' && <span className="category-short-name" aria-hidden="true">Bath</span>}
+            </a>
+          ))}
+        </div>
       </div>
     </nav>
   );
@@ -280,10 +298,11 @@ export function Collection() {
         </div>
         <p className="result-count" role="status">{visible.length} {visible.length === 1 ? 'product' : 'products'}</p>
       </div>
-      <div className={'product-grid' + (category === categories[0] ? ' product-grid-all' : '')} data-reveal>
+      <div className={'product-grid' + (category === categories[0] ? ' product-grid-all' : '')}>
         {visible.map(product => (
           <button
             className="product-card"
+            data-reveal
             type="button" key={product.id} aria-haspopup="dialog"
             onClick={event => { trigger.current = event.currentTarget; setSelected(product); }}
             onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}
@@ -342,25 +361,42 @@ export function SiteMotion() {
 
       const animations = new Set();
       const observer = new IntersectionObserver(entries => {
+        let stagger = 0;
         for (const { isIntersecting, target } of entries) {
           if (!isIntersecting) continue;
           observer.unobserve(target);
           revealed.add(target);
           if (target.contains(document.activeElement)) continue;
           const animation = target.animate([
-            { opacity: .36, transform: 'translate3d(0, 24px, 0)' },
-            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-          ], { duration: 620, easing: 'cubic-bezier(.2,.72,.25,1)' });
+            { opacity: .38, transform: 'translateY(17px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ], { duration: 530, delay: Math.min(stagger, 105), fill: 'backwards', easing: 'cubic-bezier(.2,.72,.25,1)' });
+          stagger += 35;
           animations.add(animation);
           animation.addEventListener('finish', () => animations.delete(animation), { once: true });
         }
-      }, { threshold: .08, rootMargin: '0px 0px 4% 0px' });
-      document.querySelectorAll('[data-reveal]').forEach(element => {
+      }, { threshold: .09, rootMargin: '0px 0px 4% 0px' });
+
+      const observe = element => {
         if (!revealed.has(element)) observer.observe(element);
+      };
+      document.querySelectorAll('[data-reveal]').forEach(observe);
+      const productGrid = document.querySelector('.product-grid');
+      const productsChanged = new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node instanceof Element && node.matches('[data-reveal]')) observe(node);
+          }
+          for (const node of record.removedNodes) {
+            if (node instanceof Element) observer.unobserve(node);
+          }
+        }
       });
+      if (productGrid) productsChanged.observe(productGrid, { childList: true });
 
       stopMotion = () => {
         observer.disconnect();
+        productsChanged.disconnect();
         animations.forEach(animation => animation.cancel());
       };
     }

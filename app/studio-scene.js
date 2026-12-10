@@ -143,10 +143,11 @@ export async function createStudio(canvas) {
   let pack;
   let frame = 0;
   let lastDraw = 0;
-  let pitch = .02;
-  let yaw = .08;
-  let currentPitch = pitch;
-  let currentYaw = yaw;
+  const restYaw = .08;
+  let targetYaw = restYaw;
+  let currentYaw = restYaw;
+  let rotating = false;
+  let rotationPhase = 0;
   const restingHeight = -.02;
   let currentHeight = restingHeight;
   const targetColor = pedestal.material.color.clone();
@@ -159,18 +160,21 @@ export async function createStudio(canvas) {
     const interval = lastDraw ? Math.min(34, time - lastDraw) : 16;
     lastDraw = time;
     const factor = reducedMotion.matches ? 1 : 1 - Math.exp(-interval / 83);
-    currentPitch += (pitch - currentPitch) * factor;
-    currentYaw += (yaw - currentYaw) * factor;
+    if (rotating) {
+      rotationPhase += interval / 840;
+      targetYaw = restYaw + Math.sin(rotationPhase) * .62;
+    }
+    currentYaw += (targetYaw - currentYaw) * factor;
     currentHeight += (restingHeight - currentHeight) * factor;
     pack.position.y = currentHeight;
-    pack.rotation.set(currentPitch, currentYaw, -.055);
+    pack.rotation.set(.02, currentYaw, -.055);
     pedestal.material.color.lerp(targetColor, factor);
     footing.material.color.lerp(trimColor, factor);
     renderer.render(scene, camera);
     const color = pedestal.material.color;
     const colorDiff = Math.abs(color.r - targetColor.r) + Math.abs(color.g - targetColor.g) + Math.abs(color.b - targetColor.b);
-    const packDiff = Math.abs(pitch - currentPitch) + Math.abs(yaw - currentYaw) + Math.abs(restingHeight - currentHeight);
-    if (colorDiff + packDiff > .003) requestDraw();
+    const packDiff = Math.abs(targetYaw - currentYaw) + Math.abs(restingHeight - currentHeight);
+    if (rotating || colorDiff + packDiff > .003) requestDraw();
     else lastDraw = 0;
   }
 
@@ -196,8 +200,10 @@ export async function createStudio(canvas) {
         scene.remove(pack);
         disposeGroup(pack);
       }
+      rotationPhase = 0;
+      targetYaw = restYaw;
       currentHeight = reducedMotion.matches ? restingHeight : .18;
-      if (!reducedMotion.matches) currentYaw = yaw - .25;
+      currentYaw = reducedMotion.matches ? restYaw : restYaw - .25;
       pack = createPack(product, label);
       pack.position.y = currentHeight;
       scene.add(pack);
@@ -205,9 +211,9 @@ export async function createStudio(canvas) {
       trimColor.copy(new Color(color).multiplyScalar(.52));
       requestDraw();
     },
-    orient(nextPitch, nextYaw) {
-      pitch = nextPitch;
-      yaw = nextYaw;
+    setAutoRotate(enabled) {
+      if (rotating && !enabled) targetYaw = currentYaw;
+      rotating = enabled;
       requestDraw();
     },
     dispose() {

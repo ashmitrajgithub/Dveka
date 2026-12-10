@@ -9,8 +9,9 @@ export const metadata = {
 export const viewport = { themeColor: '#ffffff' };
 
 export default function RootLayout({ children }) {
+  // Mobile simulators can attach a class to the root before React hydrates it.
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

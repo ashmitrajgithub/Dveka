@@ -39,9 +39,9 @@ export default function Home() {
             <div className="campaign-studio-heading" data-reveal>
               <p className="eyebrow">3D SHOWROOM</p>
               <h2 id="studio-title">Get to know the range.</h2>
-              <p>Pick a pack to explore it in 3D, check the size, or enquire directly.</p>
+              <p>See each pack rotate in 3D. The showroom moves to the next product every eight seconds.</p>
             </div>
-            <Showcase />
+            <div className="studio-reveal" data-reveal><Showcase /></div>
           </div>
         </section>
         <section className="about" id="about" aria-labelledby="about-title">
@@ -58,13 +58,13 @@ export default function Home() {
           </div>
         </section>
         <section className="contact" id="contact" aria-labelledby="contact-title">
-          <div className="wrap contact-inner" data-reveal>
-            <div>
+          <div className="wrap contact-inner">
+            <div data-reveal>
               <p className="eyebrow"><span /> PRODUCT &amp; TRADE ENQUIRIES</p>
               <h2 id="contact-title">Let’s talk DVEKA.</h2>
               <p>Contact Dubey Enterprises for product availability, bulk orders and trade enquiries.</p>
             </div>
-            <address className="contact-links">
+            <address className="contact-links" data-reveal>
               <a href={'tel:' + phone}><span>Phone</span><strong>+91 85273 23909</strong></a>
               <a href={'mailto:' + email}><span>Email</span><strong>{email}</strong></a>
             </address>
@@ -72,7 +72,7 @@ export default function Home() {
         </section>
       </main>
       <footer>
-        <div className="wrap footer-inner">
+        <div className="wrap footer-inner" data-reveal>
           <a href="#top" className="footer-brand"><Image src="/assets/dveka-logo.jpg" alt="DVEKA home" width={120} height={59} /></a>
           <div><strong>Dubey Enterprises</strong><p>Ghaziabad, Uttar Pradesh, India</p></div>
           <nav className="footer-nav" aria-label="Footer navigation">
