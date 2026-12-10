@@ -6,7 +6,7 @@ export const metadata = {
   icons: { icon: '/assets/dveka-logo.jpg' },
 };
 
-export const viewport = { themeColor: '#f7f5ef' };
+export const viewport = { themeColor: '#fffcf4' };
 
 export default function RootLayout({ children }) {
   return (

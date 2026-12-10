@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { Collection, Showcase, SiteMotion } from './showcase';
+import { CampaignPacks, Collection, Showcase, SiteMotion } from './showcase';
 
 const email = 'dubeydhirendra99@gmail.com';
 const phone = '+918527323909';
@@ -17,7 +17,7 @@ export default function Home() {
           <a href="#top" aria-label="DVEKA home"><Wordmark /></a>
           <nav aria-label="Main navigation">
             <a href="#products">Products</a>
-            <a className="nav-about" href="#about">About</a>
+            <a className="nav-about" href="#studio">3D showroom</a>
             <a className="nav-contact" href="#contact">Enquire</a>
           </nav>
           <a className="button button-outline header-action" href="#contact">Trade enquiries</a>
@@ -25,24 +25,36 @@ export default function Home() {
       </header>
       <main id="main">
         <section className="hero" id="top" aria-labelledby="hero-title">
+          <div className="campaign-setting" aria-hidden="true" />
           <div className="wrap hero-inner">
             <div className="hero-copy">
               <p className="eyebrow"><span /> DVEKA HOME CARE</p>
-              <h1 id="hero-title">Everyday <em>clean.</em></h1>
-              <p className="hero-description">Explore the DVEKA home care range, from dishes and glass to floors and laundry.</p>
+              <h1 id="hero-title">Make home <em>feel fresh.</em></h1>
+              <p className="hero-description">Cleaning essentials for the kitchen, bathroom and laundry.</p>
             </div>
-            <Showcase />
+            <CampaignPacks />
             <div className="hero-actions">
-              <a className="button button-dark" href="#products">Explore the full range</a>
+              <a className="button button-dark" href="#products">Explore all 7 products</a>
             </div>
           </div>
         </section>
         <section className="wrap catalog" id="products" aria-labelledby="products-title">
           <div className="section-heading" data-reveal>
-            <h2 id="products-title">Shop by category.</h2>
-            <p>Seven cleaning essentials for the rooms you use every day.</p>
+            <p className="eyebrow"><span /> THE DVEKA RANGE</p>
+            <h2 id="products-title">Care for every room.</h2>
+            <p>Browse the range by category for your daily cleaning routine.</p>
           </div>
           <Collection />
+        </section>
+        <section className="campaign-studio" id="studio" aria-labelledby="studio-title">
+          <div className="wrap campaign-studio-inner">
+            <div className="campaign-studio-heading" data-reveal>
+              <p className="eyebrow"><span /> INTERACTIVE SHOWROOM</p>
+              <h2 id="studio-title">See every pack up close.</h2>
+              <p>Choose one of the seven products, then drag or use the turn buttons to explore the pack.</p>
+            </div>
+            <Showcase />
+          </div>
         </section>
         <section className="about" id="about" aria-labelledby="about-title">
           <div className="wrap about-inner">

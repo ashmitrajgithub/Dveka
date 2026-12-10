@@ -33,6 +33,18 @@ function Pack({ product }) {
   return <span className="pack" aria-hidden="true" style={packStyles[product.id]} />;
 }
 
+export function CampaignPacks() {
+  return (
+    <figure className="campaign-packs" role="img" aria-label="DVEKA Glass Cleaner, Dish Wash Liquid Gel, and Hand Wash on a sunlit kitchen counter">
+      {['glass', 'dish', 'hand'].map(id => (
+        <div className={'campaign-pack campaign-pack-' + id} key={id}>
+          <Pack product={products.find(product => product.id === id)} />
+        </div>
+      ))}
+    </figure>
+  );
+}
+
 function updatePointer(event) {
   if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
   const target = event.currentTarget;
@@ -73,24 +85,30 @@ export function Showcase() {
     }
 
     output.addEventListener('webglcontextlost', recoverPhoto);
-    import('./studio-scene')
-      .then(({ createStudio }) => disposed ? null : createStudio(output))
-      .then(studio => {
-        if (!studio) return;
-        if (disposed) {
-          studio.dispose();
-          return;
-        }
-        const index = selection.current;
-        studio.setProduct(products[index], studioColors[index][1]);
-        studio.orient(orientation.current.pitch, orientation.current.yaw);
-        renderer.current = studio;
-        setRenderMode('3d');
-      })
-      .catch(() => { if (!disposed) setRenderMode('photo'); });
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      import('./studio-scene')
+        .then(({ createStudio }) => disposed ? null : createStudio(output))
+        .then(studio => {
+          if (!studio) return;
+          if (disposed) {
+            studio.dispose();
+            return;
+          }
+          const index = selection.current;
+          studio.setProduct(products[index], studioColors[index][1]);
+          studio.orient(orientation.current.pitch, orientation.current.yaw);
+          renderer.current = studio;
+          setRenderMode('3d');
+        })
+        .catch(() => { if (!disposed) setRenderMode('photo'); });
+    }, { rootMargin: '256px 0px' });
+    observer.observe(output);
 
     return () => {
       disposed = true;
+      observer.disconnect();
       output.removeEventListener('webglcontextlost', recoverPhoto);
       renderer.current?.dispose();
       renderer.current = null;
@@ -308,7 +326,7 @@ export function SiteMotion() {
         frame = 0;
         const { top, height } = hero.getBoundingClientRect();
         const progress = Math.max(0, Math.min(1, -top / height));
-        hero.style.setProperty('--studio-scroll', (progress * 42).toFixed(2) + 'px');
+        hero.style.setProperty('--campaign-scroll', (progress * 28).toFixed(2) + 'px');
       }
       function scheduleScroll() {
         if (!frame) frame = requestAnimationFrame(readScroll);
@@ -323,7 +341,7 @@ export function SiteMotion() {
         window.removeEventListener('scroll', scheduleScroll);
         window.removeEventListener('resize', scheduleScroll);
         cancelAnimationFrame(frame);
-        hero.style.removeProperty('--studio-scroll');
+        hero.style.removeProperty('--campaign-scroll');
       };
     }
 
