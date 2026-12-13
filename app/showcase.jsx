@@ -1,18 +1,8 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { categories, enquiryLink, productPath, products } from './products';
+import { categories, productPath, products } from './products';
 import { Pack, percent } from './pack';
-
-const studioColors = [
-  ['#ffc455', '#a5612b', '#fff1cc'],
-  ['#edda76', '#a88b3e', '#f7edbf'], ['#a8d9e8', '#608298', '#e1f1f5'],
-  ['#dadc8a', '#85874d', '#f3f2d4'], ['#bccbec', '#687ca9', '#e7edf9'],
-  ['#efb6d5', '#9c5579', '#f8e3ef'], ['#a9d6e2', '#5c7b8c', '#e4f2f4'],
-  ['#b8dca6', '#6e8c5c', '#e6f2df'],
-];
-
-const productInterval = 8000;
 
 function updatePointer(event) {
   if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
@@ -30,165 +20,43 @@ function resetPointer({ currentTarget }) {
   for (const name of ['--tilt-x', '--tilt-y', '--light-x', '--light-y']) currentTarget.style.removeProperty(name);
 }
 
-export function Showcase() {
-  const [active, setActive] = useState(0);
-  const [renderMode, setRenderMode] = useState('photo');
-  const [inView, setInView] = useState(false);
-  const [pageVisible, setPageVisible] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [keyboardFocused, setKeyboardFocused] = useState(false);
-  const canvas = useRef(null);
-  const renderer = useRef(null);
-  const thumbnails = useRef(null);
-  const selection = useRef(0);
-  const product = products[active];
-  const [surface, pedestal] = studioColors[active];
-  const showing3D = renderMode === '3d' && Boolean(product.outline);
-  const playing = !reducedMotion && !keyboardFocused && inView && pageVisible;
-
-  useEffect(() => {
-    const output = canvas.current;
-    let disposed = false;
-    function recoverPhoto(event) {
-      event.preventDefault();
-      renderer.current?.dispose();
-      renderer.current = null;
-      setRenderMode('photo');
-    }
-
-    output.addEventListener('webglcontextlost', recoverPhoto);
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      import('./studio-scene')
-        .then(({ createStudio }) => disposed ? null : createStudio(output))
-        .then(studio => {
-          if (!studio) return;
-          if (disposed) {
-            studio.dispose();
-            return;
-          }
-          const index = selection.current;
-          if (products[index].outline) studio.setProduct(products[index], studioColors[index][1]);
-          renderer.current = studio;
-          setRenderMode('3d');
-        })
-        .catch(() => { if (!disposed) setRenderMode('photo'); });
-    }, { rootMargin: '256px 0px' });
-    observer.observe(output);
-
-    const visibility = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting && entry.intersectionRatio >= .15);
-    }, { threshold: .15 });
-    visibility.observe(output);
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    function readMotionPreference() {
-      setReducedMotion(motion.matches);
-    }
-    function readPageVisibility() {
-      setPageVisible(!document.hidden);
-    }
-    readMotionPreference();
-    readPageVisibility();
-    motion.addEventListener('change', readMotionPreference);
-    document.addEventListener('visibilitychange', readPageVisibility);
-
-    return () => {
-      disposed = true;
-      observer.disconnect();
-      visibility.disconnect();
-      motion.removeEventListener('change', readMotionPreference);
-      document.removeEventListener('visibilitychange', readPageVisibility);
-      output.removeEventListener('webglcontextlost', recoverPhoto);
-      renderer.current?.dispose();
-      renderer.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    selection.current = active;
-    if (product.outline) renderer.current?.setProduct(product, pedestal);
-    const rail = thumbnails.current;
-    const selectedButton = rail.children[active];
-    const railBounds = rail.getBoundingClientRect();
-    const buttonBounds = selectedButton.getBoundingClientRect();
-    if (buttonBounds.left < railBounds.left || buttonBounds.right > railBounds.right) {
-      rail.scrollLeft += buttonBounds.left - railBounds.left - (rail.clientWidth - selectedButton.clientWidth) / 2;
-    }
-  }, [active, product, pedestal]);
-
-  useEffect(() => {
-    renderer.current?.setAutoRotate(playing && showing3D);
-  }, [playing, showing3D]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setTimeout(() => {
-      setActive(index => (index + 1) % products.length);
-    }, productInterval);
-    return () => window.clearTimeout(timer);
-  }, [active, playing]);
-
-  function choose(index) {
-    setActive((index + products.length) % products.length);
-  }
+export function ProductGallery() {
+  const [product, setProduct] = useState(products[0]);
 
   return (
-    <div
-      className="showcase"
-      data-renderer={showing3D ? '3d' : 'photo'}
-      data-playing={playing}
-      role="region"
-      aria-label="DVEKA product studio"
-      onFocus={event => setKeyboardFocused(event.target.matches(':focus-visible'))}
-      onBlur={event => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false);
-      }}
-      style={{ '--surface': surface, '--pedestal': pedestal }}
-    >
-      <div className="studio-stage">
-        <div className="studio-atmosphere" aria-hidden="true" />
-        <div className="studio-caption">
-          <p className="studio-label">{showing3D ? '3D Product Studio' : 'Product Studio'}</p>
-          <p className="studio-hint">{playing ? 'Auto rotation' : 'Preview'}</p>
-        </div>
-        <div className="studio-object">
-          <div className="studio-photo">
-            <i className="studio-ring" />
-            <i className="studio-plinth" />
-            <Pack product={product} />
+    <div className="product-gallery">
+      <div className="gallery-feature" id="gallery-preview" style={{ '--gallery-tint': product.tint }}>
+        <figure className="gallery-art">
+          <div className="gallery-pack" key={product.id}><Pack product={product} /></div>
+        </figure>
+        <div className="gallery-info">
+          <div className="gallery-product" key={product.id}>
+            <p className="gallery-category">{product.price ? 'Flagship product · ' + product.category : product.category}</p>
+            <h3>{product.name}</h3>
+            <p>{product.description}</p>
+            <dl className="gallery-specs">
+              <div><dt>Pack size</dt><dd>{product.size}</dd></div>
+              {product.price && <div><dt>MRP</dt><dd>₹{product.price}</dd></div>}
+            </dl>
           </div>
-          <canvas aria-hidden="true" className="studio-canvas" ref={canvas} />
+          <a className="button gallery-link" href={productPath(product)}>View product details</a>
         </div>
       </div>
-      <div className="studio-controls">
-        <div className="studio-pagination">
-          <span className="studio-count">{active + 1} of {products.length}</span>
-          <div className="studio-step" role="group" aria-label="Browse featured products">
-            <button type="button" aria-label="Previous featured product" onClick={() => choose(active - 1)}>Previous</button>
-            <button type="button" aria-label="Next featured product" onClick={() => choose(active + 1)}>Next</button>
-          </div>
-        </div>
-        <div className="featured-name" aria-live={playing ? 'off' : 'polite'}>
-          <div className="studio-product-detail" key={product.id}>
-            <p className="studio-product-category">{product.category}</p>
-            <strong>{product.name}</strong>
-            <p className="studio-product-size">{product.size}</p>
-            <p className="studio-product-description">{product.description}</p>
-          </div>
-        </div>
-        <a className="button button-dark studio-enquiry" href={enquiryLink(product)}>Enquire about this product</a>
-      </div>
-      <div className="studio-tray">
-        <p>Choose a product</p>
-        <div className="pack-picker" ref={thumbnails} role="group" aria-label="Choose a featured product">
-          {products.map((item, index) => (
-            <button key={item.id} type="button" aria-label={'Feature ' + item.name} aria-pressed={index === active} onClick={() => choose(index)} style={{ '--swatch': studioColors[index][2] }}>
-              <Pack product={item} />
-              <span>{item.name}</span>
-            </button>
-          ))}
-        </div>
+      <p className="gallery-status" role="status">{product.name} selected</p>
+      <div className="gallery-picker" role="group" aria-label="Choose a product to preview">
+        {products.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={product === item}
+            aria-controls="gallery-preview"
+            onClick={() => setProduct(item)}
+            style={{ '--gallery-tint': item.tint }}
+          >
+            <span className="gallery-thumb" aria-hidden="true"><Pack product={item} /></span>
+            <span>{item.name}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { SiteHeader } from './site-header';
-import { CatalogueProvider, CategoryStrip, Collection, Showcase, SiteMotion } from './showcase';
+import { CatalogueProvider, CategoryStrip, Collection, ProductGallery, SiteMotion } from './showcase';
 
 import { featuredProduct, productPath, products } from './products';
 import { business, featuredSocial, pageMetadata, siteUrl } from './seo';
@@ -57,14 +57,13 @@ export default function Home() {
             <Collection />
           </section>
         </CatalogueProvider>
-        <section className="campaign-studio" id="studio" aria-labelledby="studio-title">
-          <div className="wrap campaign-studio-inner">
-            <div className="campaign-studio-heading" data-reveal>
-              <p className="eyebrow">3D SHOWROOM</p>
-              <h2 id="studio-title">Get to know the range.</h2>
-              <p>Explore rotating product previews and the flagship detergent bottle. The showroom moves to the next product every eight seconds.</p>
-            </div>
-            <div className="studio-reveal" data-reveal><Showcase /></div>
+        <section className="gallery-section" id="studio" aria-labelledby="gallery-title">
+          <div className="wrap gallery-inner" data-reveal>
+            <header className="gallery-heading">
+              <h2 id="gallery-title">Product gallery</h2>
+              <p>Choose a product to see its packaging and details.</p>
+            </header>
+            <ProductGallery />
           </div>
         </section>
         <section className="about" id="about" aria-labelledby="about-title">
@@ -100,7 +99,7 @@ export default function Home() {
           <div><strong>Dubey Enterprises</strong><p>Ghaziabad, Uttar Pradesh, India</p></div>
           <nav className="footer-nav" aria-label="Footer navigation">
             <a href="#products">Products</a>
-            <a href="#studio">3D showroom</a>
+            <a href="#studio">Product gallery</a>
             <a href="#contact">Contact</a>
             <a href="#top">Back to top</a>
           </nav>

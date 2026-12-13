@@ -4,7 +4,7 @@ import { useRef } from 'react';
 
 const sections = [
   { id: 'products', label: 'Products' },
-  { id: 'studio', label: '3D showroom' },
+  { id: 'studio', label: 'Product gallery' },
   { id: 'about', label: 'About DVEKA' },
 ];
 
