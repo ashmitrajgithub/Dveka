@@ -80,11 +80,11 @@ export function CatalogueProvider({ children }) {
   return <CatalogueContext.Provider value={{ category, setCategory, query, setQuery }}>{children}</CatalogueContext.Provider>;
 }
 
-export function MobileCatalogueControls() {
-  const { category, setCategory, query, setQuery } = useContext(CatalogueContext);
+export function MobileProductSearch() {
+  const { setCategory, query, setQuery } = useContext(CatalogueContext);
 
   return (
-    <div className="wrap mobile-store-only mobile-catalogue-controls">
+    <div className="wrap mobile-store-only mobile-search-area">
       <form role="search" aria-label="Search DVEKA products" className="mobile-search" onSubmit={event => {
         event.preventDefault();
         document.getElementById('products-title').focus();
@@ -96,14 +96,6 @@ export function MobileCatalogueControls() {
         }} />
         <button type="submit">Search</button>
       </form>
-      <nav className="mobile-category-chips" aria-label="Product categories">
-        {categories.map(item => (
-          <a key={item} href="#products" aria-current={item === category && !query ? 'true' : undefined} onClick={() => {
-            setQuery('');
-            setCategory(item);
-          }}>{item === categories[0] ? 'Catalogue' : item}</a>
-        ))}
-      </nav>
     </div>
   );
 }

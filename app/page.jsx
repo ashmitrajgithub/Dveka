@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { SiteHeader } from './site-header';
-import { CatalogueProvider, CategoryStrip, Collection, MobileCatalogueControls, ProductGallery, SiteMotion } from './showcase';
+import { CatalogueProvider, CategoryStrip, Collection, ProductGallery, SiteMotion } from './showcase';
 
 import { featuredProduct, productPath, products } from './products';
 import { business, featuredSocial, pageMetadata, siteUrl } from './seo';
@@ -29,7 +29,7 @@ export default function Home() {
       <SiteHeader />
       <main id="main">
         <CatalogueProvider>
-          <MobileCatalogueControls />
+          {/* To re-enable search, import MobileProductSearch from ./showcase and render <MobileProductSearch /> here. */}
           <section className="hero" id="top" aria-labelledby="hero-title">
             <div className="wrap hero-inner">
               <div className="hero-copy">
