@@ -1,9 +1,11 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { artworkHeight, artworkWidth, categories, getPackBounds, products } from './products';
+import { categories, enquiryLink, productPath, products } from './products';
+import { Pack, percent } from './pack';
 
 const studioColors = [
+  ['#ffc455', '#a5612b', '#fff1cc'],
   ['#edda76', '#a88b3e', '#f7edbf'], ['#a8d9e8', '#608298', '#e1f1f5'],
   ['#dadc8a', '#85874d', '#f3f2d4'], ['#bccbec', '#687ca9', '#e7edf9'],
   ['#efb6d5', '#9c5579', '#f8e3ef'], ['#a9d6e2', '#5c7b8c', '#e4f2f4'],
@@ -11,39 +13,6 @@ const studioColors = [
 ];
 
 const productInterval = 8000;
-
-function percent(value) {
-  return (value * 100).toFixed(4) + '%';
-}
-
-function getPackStyle({ outline }) {
-  const { left, top, width, height } = getPackBounds(outline);
-  const points = outline.map(([x, y]) => percent((x - left) / width) + ' ' + percent((y - top) / height));
-  return {
-    aspectRatio: width + ' / ' + height,
-    backgroundSize: percent(artworkWidth / width) + ' ' + percent(artworkHeight / height),
-    backgroundPosition: percent(left / (artworkWidth - width)) + ' ' + percent(top / (artworkHeight - height)),
-    clipPath: 'polygon(' + points.join(',') + ')',
-  };
-}
-
-const packStyles = Object.fromEntries(products.map(product => [product.id, getPackStyle(product)]));
-
-function Pack({ product }) {
-  return <span className="pack" aria-hidden="true" style={packStyles[product.id]} />;
-}
-
-export function CampaignPacks() {
-  return (
-    <figure className="campaign-packs" role="img" aria-label="DVEKA Glass Cleaner, Dish Wash Liquid Gel, and Hand Wash">
-      {['glass', 'dish', 'hand'].map(id => (
-        <div className={'campaign-pack campaign-pack-' + id} key={id}>
-          <Pack product={products.find(product => product.id === id)} />
-        </div>
-      ))}
-    </figure>
-  );
-}
 
 function updatePointer(event) {
   if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
@@ -74,6 +43,7 @@ export function Showcase() {
   const selection = useRef(0);
   const product = products[active];
   const [surface, pedestal] = studioColors[active];
+  const showing3D = renderMode === '3d' && Boolean(product.outline);
   const playing = !reducedMotion && !keyboardFocused && inView && pageVisible;
 
   useEffect(() => {
@@ -99,7 +69,7 @@ export function Showcase() {
             return;
           }
           const index = selection.current;
-          studio.setProduct(products[index], studioColors[index][1]);
+          if (products[index].outline) studio.setProduct(products[index], studioColors[index][1]);
           renderer.current = studio;
           setRenderMode('3d');
         })
@@ -137,7 +107,7 @@ export function Showcase() {
 
   useEffect(() => {
     selection.current = active;
-    renderer.current?.setProduct(product, pedestal);
+    if (product.outline) renderer.current?.setProduct(product, pedestal);
     const rail = thumbnails.current;
     const selectedButton = rail.children[active];
     const railBounds = rail.getBoundingClientRect();
@@ -148,8 +118,8 @@ export function Showcase() {
   }, [active, product, pedestal]);
 
   useEffect(() => {
-    renderer.current?.setAutoRotate(playing);
-  }, [playing, renderMode]);
+    renderer.current?.setAutoRotate(playing && showing3D);
+  }, [playing, showing3D]);
 
   useEffect(() => {
     if (!playing) return;
@@ -166,7 +136,7 @@ export function Showcase() {
   return (
     <div
       className="showcase"
-      data-renderer={renderMode}
+      data-renderer={showing3D ? '3d' : 'photo'}
       data-playing={playing}
       role="region"
       aria-label="DVEKA product studio"
@@ -179,16 +149,16 @@ export function Showcase() {
       <div className="studio-stage">
         <div className="studio-atmosphere" aria-hidden="true" />
         <div className="studio-caption">
-          <p className="studio-label">{renderMode === '3d' ? '3D Product Studio' : 'Product Studio'}</p>
+          <p className="studio-label">{showing3D ? '3D Product Studio' : 'Product Studio'}</p>
           <p className="studio-hint">{playing ? 'Auto rotation' : 'Preview'}</p>
         </div>
-        <div className="studio-object" aria-hidden="true">
+        <div className="studio-object">
           <div className="studio-photo">
             <i className="studio-ring" />
             <i className="studio-plinth" />
             <Pack product={product} />
           </div>
-          <canvas className="studio-canvas" ref={canvas} />
+          <canvas aria-hidden="true" className="studio-canvas" ref={canvas} />
         </div>
       </div>
       <div className="studio-controls">
@@ -224,12 +194,6 @@ export function Showcase() {
   );
 }
 
-function enquiryLink(product) {
-  const subject = encodeURIComponent('DVEKA enquiry · ' + product.name);
-  const message = encodeURIComponent('Hello Dubey Enterprises,\n\nI’d like to enquire about DVEKA ' + product.name + ' (' + product.size + '). Please share availability and pricing.\n\nThank you.');
-  return 'mailto:dubeydhirendra99@gmail.com?subject=' + subject + '&body=' + message;
-}
-
 const CatalogueContext = createContext(null);
 
 export function CatalogueProvider({ children }) {
@@ -246,26 +210,19 @@ export function CategoryStrip() {
         <p className="category-strip-label">Browse categories</p>
         <div className="category-strip-inner">
           <div className="category-track">
-            {[false, true].map(copy => (
-              <div
-                className={copy ? 'category-set category-set-copy' : 'category-set'}
-                key={String(copy)}
-                aria-hidden={copy ? 'true' : undefined}
-              >
-                {categories.slice(1).map(item => (
-                  <a
-                    key={item}
-                    href="#products"
-                    tabIndex={copy ? -1 : undefined}
-                    aria-current={!copy && item === category ? 'true' : undefined}
-                    data-selected={item === category ? 'true' : undefined}
-                    onClick={() => setCategory(item)}
-                  >
-                    {item}
-                  </a>
-                ))}
-              </div>
-            ))}
+            <div className="category-set">
+              {categories.slice(1).map(item => (
+                <a
+                  key={item}
+                  href="#products"
+                  aria-current={item === category ? 'true' : undefined}
+                  data-selected={item === category ? 'true' : undefined}
+                  onClick={() => setCategory(item)}
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -310,11 +267,16 @@ export function Collection() {
       </div>
       <div className={'product-grid' + (category === categories[0] ? ' product-grid-all' : '')}>
         {visible.map(product => (
-          <button
+          <a
             className="product-card"
             data-reveal
-            type="button" key={product.id} aria-haspopup="dialog"
-            onClick={event => { trigger.current = event.currentTarget; setSelected(product); }}
+            href={productPath(product)} key={product.id} aria-haspopup="dialog"
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+              event.preventDefault();
+              trigger.current = event.currentTarget;
+              setSelected(product);
+            }}
             onPointerMove={updatePointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}
             style={{ '--tint': product.tint }}
           >
@@ -323,10 +285,10 @@ export function Collection() {
               <span className="card-copy">
                 <span className="card-category">{product.category}</span>
                 <span className="card-title">{product.name}</span>
-                <span className="card-bottom"><span>{product.size}</span><span className="card-more" aria-hidden="true">View product</span></span>
+                <span className="card-bottom"><span>{product.size}{product.price && ' · ₹' + product.price}</span><span className="card-more" aria-hidden="true">View product</span></span>
               </span>
             </span>
-          </button>
+          </a>
         ))}
       </div>
       <dialog
@@ -344,7 +306,7 @@ export function Collection() {
               <h2 id="dialog-title" aria-live="polite">{selected.name}</h2>
               <p>{selected.description}</p>
               <p className="dialog-size">Pack size {selected.size}</p>
-              <a className="button button-dark" href={enquiryLink(selected)}>Enquire by email</a>
+              <a className="button button-dark" href={productPath(selected)}>Full product details</a>
               {visible.length > 1 && (
                 <div className="dialog-navigation" role="group" aria-label="Browse products">
                   <button type="button" onClick={() => stepProduct(-1)}>Previous</button>
@@ -367,7 +329,7 @@ export function SiteMotion() {
 
     function syncMotion() {
       stopMotion();
-      if (reducedMotion.matches) return;
+      if (reducedMotion.matches || !window.IntersectionObserver || !Element.prototype.animate) return;
 
       const animations = new Set();
       const observer = new IntersectionObserver(entries => {

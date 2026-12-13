@@ -1,7 +1,16 @@
 export const categories = ['All products', 'Kitchen', 'Surfaces', 'Bathroom & hands', 'Laundry'];
 
-// Silhouettes reference the original 1536 × 1024 catalogue artwork.
+export const featuredProduct = {
+  id: 'liquid-detergent', name: 'Liquid Detergent', category: 'Laundry', size: '5 litres', tint: '#ffedb9',
+  price: 400,
+  description: 'DVEKA’s premium liquid laundry detergent for machine and hand washing. The formula removes tough stains, cleans deeply and helps keep colours bright.',
+  photo: '/assets/liquid-detergent-front.webp',
+  photoAlt: 'Orange 5-litre DVEKA Liquid Detergent jug with a black and gold label and measuring cap',
+};
+
 export const products = [
+  featuredProduct,
+  // Silhouettes for the original range reference the 1536 × 1024 catalogue artwork.
   {
     id: 'dish', name: 'Dish Wash Liquid Gel', category: 'Kitchen', size: '500 ml', tint: '#fff4c9',
     description: 'A liquid gel for washing dishes, utensils and cookware, in a pump bottle.',
@@ -49,4 +58,22 @@ export function getPackBounds(outline) {
   const top = Math.min(...outline.map(([, y]) => y));
   const bottom = Math.max(...outline.map(([, y]) => y));
   return { left, top, width: right - left, height: bottom - top };
+}
+
+
+const productSlugs = { dish: 'dish-wash-liquid-gel', glass: 'glass-cleaner', floor: 'floor-cleaner', toilet: 'toilet-cleaner', hand: 'hand-wash', finail: 'finail-disinfectant-cleaner', detergent: 'detergent-powder' };
+
+export function productSlug(product) {
+  return productSlugs[product.id] ?? product.id;
+}
+
+export function productPath(product) {
+  return '/products/' + productSlug(product) + '/';
+}
+
+export function enquiryLink(product) {
+  const subject = encodeURIComponent('DVEKA enquiry · ' + product.name);
+  const message = encodeURIComponent('Hello Dubey Enterprises,\n\nI’d like to enquire about DVEKA ' + product.name + ' (' + product.size + '). Please share availability and pricing.\n\nThank you.');
+  const email = product.photo ? 'dvekaproducts@gmail.com' : 'dubeydhirendra99@gmail.com';
+  return 'mailto:' + email + '?subject=' + subject + '&body=' + message;
 }

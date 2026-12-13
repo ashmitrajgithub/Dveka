@@ -1,8 +1,6 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'DVEKA Home Care | Dubey Enterprises',
-  description: 'Discover the DVEKA collection of home cleaning essentials from Dubey Enterprises. Explore pack sizes and enquire about product availability and trade orders.',
   icons: { icon: '/assets/dveka-logo.jpg' },
 };
 
