@@ -66,7 +66,46 @@ const CatalogueContext = createContext(null);
 
 export function CatalogueProvider({ children }) {
   const [category, setCategory] = useState(categories[0]);
-  return <CatalogueContext.Provider value={{ category, setCategory }}>{children}</CatalogueContext.Provider>;
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 600px)');
+    function resetSearch(event) {
+      if (!event.matches) setQuery('');
+    }
+    mobile.addEventListener('change', resetSearch);
+    return () => mobile.removeEventListener('change', resetSearch);
+  }, []);
+
+  return <CatalogueContext.Provider value={{ category, setCategory, query, setQuery }}>{children}</CatalogueContext.Provider>;
+}
+
+export function MobileCatalogueControls() {
+  const { category, setCategory, query, setQuery } = useContext(CatalogueContext);
+
+  return (
+    <div className="wrap mobile-store-only mobile-catalogue-controls">
+      <form role="search" aria-label="Search DVEKA products" className="mobile-search" onSubmit={event => {
+        event.preventDefault();
+        document.getElementById('products-title').focus();
+      }}>
+        <span className="search-icon" aria-hidden="true" />
+        <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={event => {
+          setQuery(event.target.value);
+          setCategory(categories[0]);
+        }} />
+        <button type="submit">Search</button>
+      </form>
+      <nav className="mobile-category-chips" aria-label="Product categories">
+        {categories.map(item => (
+          <a key={item} href="#products" aria-current={item === category && !query ? 'true' : undefined} onClick={() => {
+            setQuery('');
+            setCategory(item);
+          }}>{item === categories[0] ? 'Catalogue' : item}</a>
+        ))}
+      </nav>
+    </div>
+  );
 }
 
 export function CategoryStrip() {
@@ -99,12 +138,16 @@ export function CategoryStrip() {
 }
 
 export function Collection() {
-  const { category, setCategory } = useContext(CatalogueContext);
+  const { category, setCategory, query, setQuery } = useContext(CatalogueContext);
   const [selected, setSelected] = useState(null);
   const dialog = useRef(null);
   const trigger = useRef(null);
   const close = useRef(null);
-  const visible = category === categories[0] ? products : products.filter(product => product.category === category);
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  const visible = products.filter(product =>
+    (category === categories[0] || product.category === category) &&
+    terms.every(term => [product.name, product.category, product.size, product.description].join(' ').toLowerCase().includes(term)),
+  );
   const selectedIndex = visible.indexOf(selected);
 
   useEffect(() => {
@@ -133,6 +176,12 @@ export function Collection() {
         </div>
         <p className="result-count" role="status">{visible.length} {visible.length === 1 ? 'product' : 'products'}</p>
       </div>
+      {visible.length === 0 && (
+        <div className="empty-search">
+          <p>No products match your search.</p>
+          <button className="button button-outline" type="button" onClick={() => setQuery('')}>Clear search</button>
+        </div>
+      )}
       <div className={'product-grid' + (category === categories[0] ? ' product-grid-all' : '')}>
         {visible.map(product => (
           <a

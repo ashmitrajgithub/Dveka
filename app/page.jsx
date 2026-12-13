@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { SiteHeader } from './site-header';
-import { CatalogueProvider, CategoryStrip, Collection, ProductGallery, SiteMotion } from './showcase';
+import { CatalogueProvider, CategoryStrip, Collection, MobileCatalogueControls, ProductGallery, SiteMotion } from './showcase';
 
 import { featuredProduct, productPath, products } from './products';
 import { business, featuredSocial, pageMetadata, siteUrl } from './seo';
@@ -28,35 +28,45 @@ export default function Home() {
       ] }} />
       <SiteHeader />
       <main id="main">
-        <section className="hero" id="top" aria-labelledby="hero-title">
-          <div className="wrap hero-inner">
-            <div className="hero-copy">
-              <p className="eyebrow">DVEKA HOME CARE · LAUNDRY</p>
-              <h1 id="hero-title">Liquid <em>detergent.</em></h1>
-              <p className="hero-description">Premium laundry care for machine and hand washing. Free home delivery across Ghaziabad.</p>
-            </div>
-            <figure className="hero-product">
-              <Image src={featuredProduct.photo} alt={featuredProduct.photoAlt} width={552} height={850} preload sizes="(max-width: 760px) 60vw, 34vw" />
-            </figure>
-            <div className="hero-actions">
-              <p className="hero-price">5 litres <span aria-hidden="true">·</span> ₹400 MRP</p>
-              <div className="action-row">
-                <a className="button button-dark" href={productPath(featuredProduct)}>View liquid detergent</a>
-                <a className="button button-outline" href="#products">Explore the range</a>
+        <CatalogueProvider>
+          <MobileCatalogueControls />
+          <section className="hero" id="top" aria-labelledby="hero-title">
+            <div className="wrap hero-inner">
+              <div className="hero-copy">
+                <p className="eyebrow">DVEKA HOME CARE · LAUNDRY</p>
+                <h1 id="hero-title">Liquid <em>detergent.</em></h1>
+                <p className="hero-description">Premium laundry care for machine and hand washing. Free home delivery across Ghaziabad.</p>
+              </div>
+              <figure className="hero-product">
+                <Image src={featuredProduct.photo} alt={featuredProduct.photoAlt} width={552} height={850} preload sizes="(max-width: 760px) 60vw, 34vw" />
+              </figure>
+              <div className="hero-actions">
+                <p className="hero-price">5 litres <span aria-hidden="true">·</span> ₹400 MRP</p>
+                <div className="action-row">
+                  <a className="button button-dark" href={productPath(featuredProduct)}>View liquid detergent</a>
+                  <a className="button button-outline" href="#products">Explore the range</a>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-        <CatalogueProvider>
+          </section>
           <CategoryStrip />
           <section className="catalog wrap" id="products" aria-labelledby="products-title">
             <div className="section-heading catalog-heading" data-reveal>
-              <h2 id="products-title">The DVEKA range</h2>
+              <h2 id="products-title" tabIndex={-1}>The DVEKA range</h2>
               <p>Find the right product for every room.</p>
             </div>
             <Collection />
           </section>
         </CatalogueProvider>
+        <aside className="wrap mobile-store-only mobile-delivery" aria-labelledby="mobile-delivery-title" data-reveal>
+          <div>
+            <p className="eyebrow">Ghaziabad</p>
+            <h2 id="mobile-delivery-title">Free home delivery</h2>
+            <p>Get 5 litres of DVEKA Liquid Detergent delivered for ₹400 MRP.</p>
+            <a className="button button-dark" href={'tel:' + phone}>Call to order</a>
+          </div>
+          <Image src={featuredProduct.photo} alt="" width={552} height={850} />
+        </aside>
         <section className="gallery-section" id="studio" aria-labelledby="gallery-title">
           <div className="wrap gallery-inner" data-reveal>
             <header className="gallery-heading">

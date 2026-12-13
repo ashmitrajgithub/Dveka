@@ -483,3 +483,91 @@ dialog[open] { animation: page-entry .26s ease-out backwards; }
   .gallery-info { padding: 23px 20px; gap: 16px; }
   .gallery-product { gap: 10px; }
 }
+
+.mobile-store-only, .empty-search { display: none; }
+
+@media (max-width: 600px) {
+  .mobile-catalogue-controls { display: grid; gap: 11px; padding-top: 8px; }
+  .mobile-search {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding-inline: 12px 6px;
+    min-height: 48px;
+    background: #f3f3f1;
+    border-radius: 12px;
+  }
+  .search-icon {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid #555;
+    border-radius: 50%;
+  }
+  .search-icon::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    width: 5px;
+    height: 1.5px;
+    background: #555;
+    transform: rotate(45deg);
+  }
+  .mobile-search input { width: 100%; min-width: 0; min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: var(--ink); font: inherit; }
+  .mobile-search button { min-height: 44px; border: 0; padding-inline: 7px; background: transparent; font-size: .84rem; font-weight: 800; }
+  .mobile-category-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 5px; }
+  .mobile-category-chips a { display: grid; place-items: center; flex: 0 0 auto; min-height: 42px; padding-inline: 12px; border-radius: 99px; background: #f3f3f1; font-weight: 600; font-size: .78rem; }
+  .mobile-category-chips a[aria-current] { background: var(--ink); color: #fff; }
+  .mobile-category-chips a:focus-visible { outline-offset: -2px; }
+  .mobile-catalogue-controls ~ .category-strip { display: none; }
+  .hero { margin-block: 9px 4px; }
+  .hero-inner {
+    grid-template-columns: minmax(0,1.04fr) minmax(0,.96fr);
+    grid-template-rows: auto auto;
+    gap: 10px 3px;
+    padding: 18px 13px 17px;
+    background: #f4f2ec;
+  }
+  .hero-copy { grid-area: 1 / 1; }
+  .hero .eyebrow { font-size: .67rem; letter-spacing: .075em; }
+  .hero h1 { font-size: clamp(1.25rem,5.2vw,2.1rem); margin-block: 8px 10px; }
+  .hero h1 em { background: var(--yellow); }
+  .hero-description { font-size: .8rem; line-height: 1.46; }
+  .hero-actions { grid-area: 2 / 1; margin: 0; }
+  .hero-price { font-size: .88rem; }
+  .hero-actions .action-row { display: flex; }
+  .hero-actions .button { width: auto; min-height: 44px; padding-inline: 9px; font-size: .76rem; }
+  .hero-actions .button-outline { display: none; }
+  .hero-product { grid-area: 1 / 2 / span 2; height: auto; align-self: stretch; }
+  .hero-product img { width: min(100%,190px); height: auto; max-height: 240px; }
+  .hero-product::before { inset: 12% 1%; }
+  .catalog { padding-block: 28px 34px; }
+  .catalog-heading h2 { font-size: clamp(1.55rem,6vw,2.15rem); }
+  .catalog-heading > p { display: none; }
+  #products-title { scroll-margin-top: 12px; }
+  .catalog .filter-row { display: block; margin: 8px 0 13px; padding: 0; border: 0; }
+  .catalog .filters { display: none; }
+  .catalog .result-count { color: var(--muted); }
+  .product-grid-all .product-card:first-child { grid-column: auto; }
+  .product-grid-all .product-card:first-child .card-surface { display: flex; align-items: stretch; gap: 0; }
+  .card-visual, .product-grid-all .product-card:nth-child(n+4) .card-visual { min-height: clamp(148px,49vw,250px); }
+  .card-copy { gap: 3px; padding-top: 7px; }
+  .card-category, .card-bottom { font-size: .77rem; }
+  .empty-search { display: grid; gap: 9px; justify-items: start; }
+  .mobile-delivery {
+    display: grid;
+    grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 35px;
+    padding: 19px 14px;
+    border-radius: 15px;
+    background: linear-gradient(125deg,#ffe68a,#f2d552);
+  }
+  .mobile-delivery h2 { margin-block: 8px; font-size: clamp(1.4rem,6vw,2.25rem); }
+  .mobile-delivery p:not(.eyebrow) { margin-bottom: 11px; font-size: .83rem; }
+  .mobile-delivery .button { min-height: 44px; padding-inline: 12px; font-size: .8rem; }
+  .mobile-delivery img { max-height: 190px; width: 100%; object-fit: contain; filter: drop-shadow(4px 7px 7px #6743044d); }
+}
